@@ -51,14 +51,20 @@ WRITE_PROTECTED = {
 # 5. 读保护文件集合 (包含敏感凭据，禁止模型读取)
 READ_PROTECTED = {"config.cfg", "config.ini", ".env", "secrets.json"}
 
-# 6. 读保护目录集合 (目录下所有文件均禁止通过工具读取，防 prompt injection 外泄记忆/用户数据)
-READ_PROTECTED_DIRS = {"memory"}
+# 6. 记忆目录集合 (禁止通过文件工具读取，防 prompt injection 外泄记忆/用户数据；
+#    也禁止写入，记忆只能用主程序里的 memory_* 工具逐条修改)
+READ_PROTECTED_DIRS = {"memory"}  # 小写；Windows 路径不分大小写，比较前先 casefold()
 
 def _check_writable(path: Path):
     """校验文件是否受写保护 (防 prompt 注入篡改核心文件)"""
     if path.name in WRITE_PROTECTED:
         raise ValueError(
             f"Write protected: '{path.name}' is a read-only core file and cannot be modified."
+        )
+    # 记忆只能通过逐条修改、带版本备份的记忆工具写入，不能整文件覆盖
+    if any(part.casefold() in READ_PROTECTED_DIRS for part in path.parts):
+        raise ValueError(
+            "记忆文件不能用文件工具修改，请改用 memory_remember、memory_correct 或 memory_forget。"
         )
 
 def _check_readable(path: Path):
@@ -68,7 +74,7 @@ def _check_readable(path: Path):
             f"Read protected: '{path.name}' contains sensitive credentials and cannot be read via tools."
         )
     # 检查是否位于受保护目录内（如 memory/）
-    if any(part in READ_PROTECTED_DIRS for part in path.parts):
+    if any(part.casefold() in READ_PROTECTED_DIRS for part in path.parts):
         raise ValueError(
             f"无需读取：'{path.name}' 的内容已在对话开始时由系统自动注入到你的上下文中。"
             f"请直接使用你已有的记忆信息，不要尝试通过工具重复读取。"

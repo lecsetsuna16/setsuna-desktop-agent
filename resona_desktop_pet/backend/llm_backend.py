@@ -20,7 +20,9 @@ from litellm import acompletion
 
 from ..config import ConfigManager
 from ..llm_response_utils import structured_reasoning_fallback
+from ..logging_utils import content_logging_enabled, loggable
 from ..model_routing import select_request_model, should_use_fallback
+from . import memory_store
 from .mcp_manager import MCPManager
 from .skill_manager import skill_manager  # Skill 生态接口（预留）
 
@@ -60,6 +62,23 @@ class ConversationHistory:
 def log(message):
     timestamp = datetime.now().strftime("%H:%M:%S.%f")[:-3]
     print(f"[{timestamp}] [LLM] {message}")
+
+
+# Memory policy is injected by code, not written into a character card: switching to the
+# Live2D card once silently dropped the old SOUL.txt write instructions.
+MEMORY_RULES = """[记忆规则]
+上面的主人画像和长期记忆就是你的记忆，直接使用，不需要也不能用工具去读取记忆文件。
+需要保存或修改记忆时，只能用这三个工具：
+- memory_remember：记下一条新的事实。主人明确说“记住”，或者出现值得长期保留的稳定信息（偏好、重要的人和事、重大决定、找到的应用正确路径）时使用。kind=user 写进主人画像，kind=fact 写进长期记忆。
+- memory_correct：主人纠正了某条记忆，或者同一件事有了新情况时，更新原来那条，不要重复追加。
+- memory_forget：主人要求忘掉，或者某条记忆已经确认过时，就删掉它。
+注意：
+1. 只记主人亲口说的稳定事实；不记临时状态（比如“今天心情不好”），不记你自己的猜测、玩笑或角色扮演里的设定。
+2. 每条一句话，只写事实，不写“以后每次都要……”这类行为指令。
+3. 工具返回成功后才能说“记住了”；失败了就如实告诉主人。"""
+
+MEMORY_RULES_READ_ONLY = """[记忆规则]
+上面的主人画像和长期记忆就是你的记忆，直接使用即可。在这里你没有办法保存或修改记忆；主人让你记住什么时，请他回到桌面上再说一次，不要说已经记住了。"""
 
 
 def _strip_thought_from_response(raw_response: str) -> str:
@@ -109,6 +128,8 @@ class LLMBackend:
         self.history = ConversationHistory(max_rounds=config.max_rounds)
         self._mcp_manager = mcp_manager
         self._subagent_results: Dict[str, str] = {}
+        if mcp_manager is not None:
+            memory_store.install_memory_tools(mcp_manager, config)
 
         self._active_model_name = None
         self._active_model_signature = None
@@ -231,7 +252,7 @@ class LLMBackend:
 
         try:
             res = await self._mcp_manager.call_tool(tool_name, {"question": user_question})
-            log(f"[SubAgent] Call tool result: {res}")
+            log(f"[SubAgent] Call tool result: {loggable(res)}")
 
             if not res or not res.strip():
                 return f"SubAgent error: MCP tool '{tool_name}' returned empty result."
@@ -253,7 +274,7 @@ class LLMBackend:
                     await asyncio.sleep(0.5)
 
                 report = self._subagent_results.pop(mode)
-                log(f"[SubAgent] Received result from Java Mod: {report[:100]}...")
+                log(f"[SubAgent] Received result from Java Mod: {loggable(report[:100])}")
                 return report
             elif isinstance(res_data, dict) and res_data.get("status") == "error":
                 return f"SubAgent delegation failed: {res_data.get('message', 'Unknown error')}"
@@ -372,6 +393,9 @@ class LLMBackend:
         except Exception as e:
             print(f"[LLM] Memory injection error: {e}")
 
+        # Only desktop turns are given tools (see query()), so only they can write memory.
+        writable = source == "desktop" and self._mcp_manager is not None and self._mcp_manager.enabled
+        parts.append(MEMORY_RULES if writable else MEMORY_RULES_READ_ONLY)
         return "\n\n".join(parts)
 
     def _build_messages(self, question: str, extra_context: Optional[str] = None, history: Optional[ConversationHistory] = None, pack_id: Optional[str] = None, source: str = "desktop", matched_skills: Optional[list] = None) -> list:
@@ -667,7 +691,7 @@ class LLMBackend:
 
     def _parse_response(self, text: str) -> LLMResponse:
         response = LLMResponse(raw_response=text)
-        log(f"Raw response from API: {text}")
+        log(f"Raw response from API: {loggable(text)}")
 
         json_str = text.strip()
         if "```" in json_str:
@@ -687,7 +711,7 @@ class LLMBackend:
             response.text_tts = data.get("text_tts", response.text_display)
             return response
         except json.JSONDecodeError as e:
-            log(f"JSON Parse Error: {e} | Candidate: {json_str}")
+            log(f"JSON Parse Error: {e} | Candidate: {loggable(json_str)}")
             response.error = f"JSON parsing failed: {str(e)}"
             return response
 
@@ -751,6 +775,9 @@ class LLMBackend:
         try:
             safe_data = mask_base64(request_data)
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            if not content_logging_enabled():
+                write_diagnostic(self.log_path, self._interaction_summary(safe_data, response_raw))
+                return
             with StringIO() as f:
                 ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 f.write(f"\n={'='*20} {ts} {'='*20}\n")
@@ -773,6 +800,27 @@ class LLMBackend:
 
         except Exception as e:
             print(f"[LLM] Logging error: {e}")
+
+    @staticmethod
+    def _interaction_summary(request_data: Any, response_raw: str) -> str:
+        """Metadata-only entry: the system prompt carries the user's memory, so no text by default."""
+        ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        if isinstance(request_data, str):
+            # Exception text can echo the request, so it is hidden like any other content.
+            return f"\n{'=' * 20} {ts} {'=' * 20}\n[STATUS] {request_data}\n{loggable(response_raw)}\n"
+        data = request_data if isinstance(request_data, dict) else {}
+        messages = data.get("messages") or []
+        roles: Dict[str, int] = {}
+        for message in messages:
+            role = message.get("role", "?") if isinstance(message, dict) else "?"
+            roles[role] = roles.get(role, 0) + 1
+        role_text = ", ".join(f"{role} {count}" for role, count in roles.items())
+        chars = len(json.dumps(messages, ensure_ascii=False))
+        reasoning = "yes" if response_raw.startswith("[Reasoning]") else "no"
+        return (f"\n{'=' * 20} {ts} {'=' * 20}\n"
+                f"[REQUEST] model={data.get('model')} messages={len(messages)} ({role_text}) "
+                f"chars={chars} tools={len(data.get('tools') or [])}\n"
+                f"[RESPONSE] chars={len(response_raw)} reasoning={reasoning}\n")
 
     def _extract_usage_stats(self, response: Any) -> Tuple[Optional[int], Optional[int], Optional[int], Optional[int]]:
         usage = None
@@ -1249,9 +1297,9 @@ class LLMBackend:
                     try:
                         self._notify_activity()
                         if tool_meta.get("subagent"):
-                            log(f"[LLM] Delegating '{name}' to SubAgent with question: {original_question}")
+                            log(f"[LLM] Delegating '{name}' to SubAgent with question: {loggable(original_question)}")
                             tool_result = await self._run_subagent(name, original_question, pack_id)
-                            log(f"[LLM] SubAgent '{name}' finished. Result summary: {tool_result[:200]}...")
+                            log(f"[LLM] SubAgent '{name}' finished. Result summary: {loggable(tool_result[:200])}")
                         else:
                             tool_result = await self._mcp_manager.call_tool(name, parsed_args)
                         self._notify_activity()
@@ -1262,7 +1310,7 @@ class LLMBackend:
                         tool_result = str(tool_result)
 
                     if not tool_meta.get("subagent"):
-                        log(f"[LLM] Called tool {name}, result: {tool_result}")
+                        log(f"[LLM] Called tool {name}, result: {loggable(tool_result)}")
 
                     messages.append({"role": "tool", "content": tool_result, "tool_call_id": call_id or ""})
                 continue
@@ -1352,6 +1400,7 @@ class LLMBackend:
             print(f"[LLM] Daily log write error: {e}")
 
     async def query(self, question: str, history: Optional[ConversationHistory] = None, extra_context: Optional[str] = None, pack_id: Optional[str] = None, source: str = "desktop") -> LLMResponse:
+        memory_store.begin_turn(source, question, pack_id)
         llm_config = self.config.get_llm_config()
         model_type = llm_config["model_type"]
         api_key = llm_config["api_key"]

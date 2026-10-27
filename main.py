@@ -26,8 +26,9 @@ from resona_desktop_pet.ui.luna.main_window import MainWindow
 from resona_desktop_pet.ui.tray_icon import TrayIcon
 from resona_desktop_pet.cleanup_manager import cleanup_manager
 from resona_desktop_pet.behavior_monitor import BehaviorMonitor
-from resona_desktop_pet.logging_utils import write_diagnostic, prune_session_logs
+from resona_desktop_pet.logging_utils import write_diagnostic, prune_session_logs, set_content_logging, loggable
 from resona_desktop_pet.web_server import WebServerThread, session_manager, ClientSession
+from resona_desktop_pet.web_server.session_manager import trusted_web_source
 log_dir = project_root / "logs"
 log_dir.mkdir(exist_ok=True)
 timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
@@ -402,6 +403,7 @@ class ApplicationController(QObject):
         super().__init__()
         self.config = ConfigManager(str(project_root / "config.cfg"))
         self.project_root = Path(self.config.config_path).parent
+        set_content_logging(self.config.log_conversation)
         self.config.print_all_configs()
         pm = self.config.pack_manager
         log(f"[Debug] PackManager Active ID: {pm.active_pack_id}")
@@ -568,7 +570,7 @@ class ApplicationController(QObject):
         log("[PackSwitch] pack_changed signal connected")
         self.pack_switch_ready.connect(self._finalize_ui_after_pack_change, Qt.QueuedConnection)
         self.main_window.request_query.connect(self._handle_user_query)
-        self.external_query_signal.connect(self._handle_user_query)
+        self.external_query_signal.connect(self._handle_external_query)
         self.main_window.replay_requested.connect(self._replay_last_response)
         self.main_window.settings_requested.connect(self._show_settings)
         self.llm_response_ready.connect(self._handle_llm_response)
@@ -644,7 +646,7 @@ class ApplicationController(QObject):
         response = data["response"]
         setattr(response, 'tts_lang', data.get("tts_lang", "ja"))
 
-        log(f"[DebugPanel] Manual response received: {response.emotion} | {response.text_display}")
+        log(f"[DebugPanel] Manual response received: {response.emotion} | {loggable(response.text_display)}")
 
         self.main_window.start_thinking()
 
@@ -752,7 +754,7 @@ class ApplicationController(QObject):
         rotation_task = asyncio.create_task(rotate_thinking_text())
 
         try:
-            source = session.client_type if hasattr(session, "client_type") and session.client_type else "web_client"
+            source = trusted_web_source(getattr(session, "client_type", None))
             response = await self.llm_backend.query(text, history=session.history, pack_id=current_pack_id, source=source)
             
             stop_thinking_event.set()
@@ -802,6 +804,8 @@ class ApplicationController(QObject):
                 
 
         except Exception as e:
+            stop_thinking_event.set()
+            rotation_task.cancel()
             await session.websocket.send_json({"type": "error", "message": str(e)})
             traceback.print_exc()
         
@@ -981,41 +985,45 @@ class ApplicationController(QObject):
                  idle_image_url = None
              await session.websocket.send_json({"type": "status", "state": "idle", "image_url": idle_image_url})
         else:
-             log(f"[Web] handle_web_audio transcription={res.text}")
+             log(f"[Web] handle_web_audio transcription={loggable(res.text)}")
              await session.websocket.send_json({"type": "transcription", "text": res.text})
              await self.handle_web_query(res.text, session)
 
-    def _handle_user_query(self, text: str):
-        print(f"[Main] _handle_user_query called with: '{text}' (thread: {threading.current_thread().name})")
-        log(f"[Main] _handle_user_query called with: '{text}' (thread: {threading.current_thread().name})")
+    def _handle_external_query(self, text: str):
+        # ExternalAPI clients are not the person at the desktop: no tools, no memory writes.
+        self._handle_user_query(text, source="external_ws")
+
+    def _handle_user_query(self, text: str, source: str = "desktop"):
+        print(f"[Main] _handle_user_query called with: '{loggable(text)}' (thread: {threading.current_thread().name})")
+        log(f"[Main] _handle_user_query called with: '{loggable(text)}' (thread: {threading.current_thread().name})")
         if not text.strip(): return
 
         if self.is_busy:
-            log(f"[Main] Program is busy, ignoring user query: {text}")
+            log(f"[Main] Program is busy, ignoring user query: {loggable(text)}")
             return
             
-        log(f"[Main] User query received: {text}")
+        log(f"[Main] User query received: {loggable(text)}")
         self._last_question_time = time.time()
         self._idle_trigger_count = 0
         self._current_watchdog_interval = 300000
         self._busy_watchdog.start(self._current_watchdog_interval)
         self.main_window.start_thinking()
-        asyncio.run_coroutine_threadsafe(self._query_llm(text), self._loop)
+        asyncio.run_coroutine_threadsafe(self._query_llm(text, source), self._loop)
 
 
-    async def _query_llm(self, text: str):
+    async def _query_llm(self, text: str, source: str = "desktop"):
         
         try:
-            response = await self.llm_backend.query(text, pack_id=self.config.pack_manager.active_pack_id, source="desktop")
+            response = await self.llm_backend.query(text, pack_id=self.config.pack_manager.active_pack_id, source=source)
             self.llm_response_ready.emit(response)
         except Exception as e:
-            log(f"[Main] LLM query failed: {e}")
+            log(f"[Main] LLM query failed: {type(e).__name__}: {loggable(e)}")
             from resona_desktop_pet.backend.llm_backend import LLMResponse
             self.llm_response_ready.emit(LLMResponse(error=str(e)))
 
     def _handle_llm_response(self, response):
         self._last_llm_response = response
-        log(f"[Main] LLM response returned. Error={response.error}")
+        log(f"[Main] LLM response returned. Error={loggable(response.error) if response.error else None}")
         
         self._current_watchdog_interval = (self.config.sovits_timeout + 15) * 1000
         if self._busy_watchdog.isActive():
@@ -1613,7 +1621,7 @@ class ApplicationController(QObject):
     def _handle_stt_result(self, result):
         if result.error:
             log(f"[STT] Error: {result.error}")
-        log(f"[STT] Result: '{result.text}'")
+        log(f"[STT] Result: '{loggable(result.text)}'")
         self.main_window.set_listening(False)
         self.main_window.set_input_locked(False)
         if result.text:
@@ -1698,6 +1706,7 @@ class ApplicationController(QObject):
     def _on_settings_saved(self):
         log("[Main] Config updated via settings dialog.")
         self.config.load()
+        set_content_logging(self.config.log_conversation)
         self.behavior_monitor.load_triggers()
         if hasattr(self, "timer_scheduler"):
             self.timer_scheduler.refresh_config()

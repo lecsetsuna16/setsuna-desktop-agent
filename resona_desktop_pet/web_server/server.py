@@ -1,6 +1,8 @@
 from fastapi import FastAPI, WebSocket, Request, UploadFile, File, Form
 from contextlib import asynccontextmanager
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
+from resona_desktop_pet.logging_utils import loggable
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
@@ -44,6 +46,21 @@ session_manager = SessionManager()
 controller_ref = None
 main_loop = None
 BEACON_PORT = 50123
+
+class PackAssetFiles(StaticFiles):
+    """Serve only packs/<pack>/assets/...: memory, prompts and logic hold personal data."""
+
+    async def get_response(self, path, scope):
+        parts = Path(path).parts
+        if len(parts) < 3 or parts[1].casefold() != "assets":
+            raise HTTPException(status_code=404)
+        # Starlette resolves links but only keeps the target inside packs/, so a link under
+        # assets/ could still reach memory/: check the resolved target against assets/ itself.
+        root = Path(self.directory).resolve()
+        if not (root / path).resolve().is_relative_to((root / parts[0] / parts[1]).resolve()):
+            raise HTTPException(status_code=404)
+        return await super().get_response(path, scope)
+
 
 def resolve_static_path(controller, static_dir: str) -> Path:
     project_root = Path(controller.project_root)
@@ -436,7 +453,7 @@ async def client_log(request: Request):
         data = await request.json()
     except Exception:
         data = None
-    print(f"[Web] ClientLog: {data}")
+    print(f"[Web] ClientLog: {loggable(data)}")
     return {"status": "ok"}
 
 class WebServerThread(threading.Thread):
@@ -479,7 +496,7 @@ class WebServerThread(threading.Thread):
             print(f"\n[Web] Server is running at: http://localhost:{self.port}\n")
 
         packs_path = Path(self.controller.project_root) / "packs"
-        app.mount("/packs", StaticFiles(directory=str(packs_path)), name="packs")
+        app.mount("/packs", PackAssetFiles(directory=str(packs_path)), name="packs")
         
         temp_path = Path(self.controller.project_root) / "TEMP"
         temp_path.mkdir(parents=True, exist_ok=True)
@@ -519,7 +536,7 @@ class ExternalWSServerThread(threading.Thread):
         try:
             async for message in websocket:
                 try:
-                    print(f"[ExternalWS] Message received: {self._format_ws_log(message)}")
+                    print(f"[ExternalWS] Message received: {loggable(self._format_ws_log(message))}")
                     data = json.loads(message)
                     if not isinstance(data, dict):
                         if self.controller.config.external_ws_return_status:
@@ -603,7 +620,7 @@ class ExternalWSServerThread(threading.Thread):
                         level = data.get("level", "info")
                         message_text = data.get("message", "")
                         if message_text:
-                            print(f"[ExternalWS:{level}] {message_text}")
+                            print(f"[ExternalWS:{level}] {loggable(message_text)}")
                         if self.controller.config.external_ws_return_status:
                             await websocket.send(json.dumps({"status": "ok", "message": "log received"}))
                         continue
@@ -648,7 +665,7 @@ class ExternalWSServerThread(threading.Thread):
                         report = data.get("report")
                         mode = data.get("mode")
                         if report:
-                            print(f"[ExternalWS] Subagent result ({mode}): {report}")
+                            print(f"[ExternalWS] Subagent result ({mode}): {loggable(report)}")
                         if self.controller.llm_backend:
                             self.controller.llm_backend.set_subagent_result(mode, report)
                         if self.controller.config.external_ws_return_status:
@@ -662,12 +679,12 @@ class ExternalWSServerThread(threading.Thread):
                         continue
 
                     if self.controller.config.external_ws_ignore_if_busy and self.controller.is_busy:
-                        print(f"[ExternalWS] Program is busy, ignoring question: {question}")
+                        print(f"[ExternalWS] Program is busy, ignoring question: {loggable(question)}")
                         if self.controller.config.external_ws_return_status:
                              await websocket.send(json.dumps({"status": "ignored", "message": "Program is busy"}))
                         continue
                         
-                    print(f"[ExternalWS] Question received: {question}")
+                    print(f"[ExternalWS] Question received: {loggable(question)}")
                     self.controller.external_query_signal.emit(question)
                     
                     if self.controller.config.external_ws_return_status:

@@ -279,6 +279,10 @@ class ConfigManager:
         return self.get_bool("Advanced", "monitor_clipboard", True)
 
     @property
+    def log_conversation(self) -> bool:
+        return self.get_bool("Advanced", "log_conversation", False)
+
+    @property
     def monitor_music(self) -> bool:
         return self.get_bool("General", "monitor_music", True)
 

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Optional, Callable
 from dataclasses import dataclass
 from ..config import ConfigManager
-from ..logging_utils import write_diagnostic
+from ..logging_utils import loggable, write_diagnostic
 @dataclass
 class TTSResult:
     audio_path: Optional[str] = None
@@ -91,7 +91,7 @@ class TTSBackend:
         log_entry = f"""---
 {timestamp} ---
 Models: {models_info}
-Parameters: {json.dumps(payload, ensure_ascii=False, indent=2)}
+Parameters: {json.dumps({**payload, "text": loggable(payload.get("text", ""))}, ensure_ascii=False, indent=2)}
 """
         try:
             write_diagnostic(log_file_path, log_entry)
@@ -118,7 +118,7 @@ Parameters: {json.dumps(payload, ensure_ascii=False, indent=2)}
         for bad, good in _GBK_REPLACEMENTS.items():
             text = text.replace(bad, good)
 
-        log(f"[TTS] Synthesizing: {text[:30]}... ({emotion}) pack={pack_id}")
+        log(f"[TTS] Synthesizing: {loggable(text[:30])}... ({emotion}) pack={pack_id}")
         if not await self.load_model():
             log("[TTS] SoVITS API not available")
             return TTSResult(error="SoVITS API offline")
@@ -207,7 +207,7 @@ Parameters: {json.dumps(payload, ensure_ascii=False, indent=2)}
                             return TTSResult(audio_path=output_path, duration=0.0)
                     else:
                         error_text = await response.text()
-                        log(f"[TTS] API error: {response.status} - {error_text}")
+                        log(f"[TTS] API error: {response.status} - {loggable(error_text)}")
                         return TTSResult(error=f"API error {response.status}")
         except Exception as e:
             log(f"[TTS] Synthesis failed: {e}")

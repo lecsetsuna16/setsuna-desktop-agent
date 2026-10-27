@@ -5,6 +5,14 @@ from typing import Dict, Optional
 from fastapi import WebSocket
 from ..backend.llm_backend import ConversationHistory
 
+WEB_SOURCES = {"qq_bridge", "web_app"}
+
+
+def trusted_web_source(client_type) -> str:
+    """Web clients choose their own client_type: it may label the channel, never grant desktop rights."""
+    return client_type if isinstance(client_type, str) and client_type in WEB_SOURCES else "web_client"
+
+
 class ClientSession:
     def __init__(self, session_id: str, pack_id: str, history_max_rounds: int):
         self.session_id = session_id

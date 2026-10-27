@@ -10,6 +10,24 @@ import traceback
 
 SESSION_LOG = re.compile(r"(?:app|llm|sovits)_(\d{8}_\d{6})\.log(?:\.\d+)?$")
 _creation_lock = threading.Lock()
+_log_content = False
+
+
+def set_content_logging(enabled):
+    """Allow conversation text, prompts and tool results in logs ([Advanced] log_conversation)."""
+    global _log_content
+    _log_content = bool(enabled)
+
+
+def content_logging_enabled():
+    return _log_content
+
+
+def loggable(text):
+    """Return text for a log line, or only its length while content logging is off."""
+    if _log_content:
+        return text
+    return f"<已隐藏 {len(str(text))} 字>"
 
 
 class _DiagnosticHandler(RotatingFileHandler):

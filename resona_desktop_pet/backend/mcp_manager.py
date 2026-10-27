@@ -12,6 +12,7 @@ from mcp.client.stdio import stdio_client
 
 from ..cleanup_manager import register_cleanup
 from ..config import ConfigManager
+from ..logging_utils import loggable
 
 logger = logging.getLogger("MCP")
 
@@ -65,7 +66,7 @@ class MCPManager:
 
     def get_tool_metadata(self, name: str) -> Dict[str, Any]:
         if name in self._local_tools:
-            return {"server": "live2d.local", "public": True, "subagent": False}
+            return {"server": self._local_tools[name]["server"], "public": True, "subagent": False}
         return self._tool_index.get(name, {})
 
     # ── Auto-generated routing keywords cache ───────────────────────────────
@@ -399,11 +400,11 @@ class MCPManager:
         else:
             asyncio.run_coroutine_threadsafe(self.stop(), self._loop).result(timeout=10)
 
-    def register_local_tool(self, definition, handler):
+    def register_local_tool(self, definition, handler, server="live2d.local"):
         name = definition["function"]["name"]
         if name in self._tool_index:
             raise ValueError(f"Local tool conflicts with MCP server: {name}")
-        self._local_tools[name] = {"definition": definition, "handler": handler}
+        self._local_tools[name] = {"definition": definition, "handler": handler, "server": server}
 
     async def call_tool(self, name: str, arguments: Dict[str, Any]) -> str:
         if name in self._local_tools:
@@ -418,13 +419,13 @@ class MCPManager:
         self._pending_calls[call] = entry["server"]
         try:
             result = await call
-            logger.info(f"[MCP] Raw tool result for {name}: {result}")
+            logger.info(f"[MCP] Raw tool result for {name}: {loggable(result)}")
             formatted = self._format_result_content(result)
             if not formatted:
-                logger.warning(f"[MCP] Tool {name} returned empty content. Raw: {result}")
+                logger.warning(f"[MCP] Tool {name} returned empty content. Raw: {loggable(result)}")
             return formatted
         except Exception as e:
-            logger.error(f"[MCP] Error calling tool {name}: {e}")
+            logger.error(f"[MCP] Error calling tool {name}: {type(e).__name__}: {loggable(e)}")
             raise
         finally:
             self._pending_calls.pop(call, None)
