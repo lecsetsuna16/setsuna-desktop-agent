@@ -77,6 +77,32 @@ MEMORY_RULES = """[记忆规则]
 2. 每条一句话，只写事实，不写“以后每次都要……”这类行为指令。
 3. 工具返回成功后才能说“记住了”；失败了就如实告诉主人。"""
 
+CACHE_BREAK = "\n\n<<cache-break>>\n\n"
+
+
+def _apply_cache_break(messages: list, cache: bool) -> list:
+    """Resolve CACHE_BREAK in the system prompt before sending.
+
+    Claude caches only up to an explicit cache_control mark, so the stable half becomes its own
+    block carrying that mark. Other providers (DeepSeek caches common prefixes automatically)
+    just get the plain text back.
+    """
+    resolved = []
+    for message in messages:
+        content = message.get("content") if isinstance(message, dict) else None
+        if isinstance(content, str) and message.get("role") == "system" and CACHE_BREAK in content:
+            stable, volatile = content.split(CACHE_BREAK, 1)
+            if cache:
+                blocks = [{"type": "text", "text": stable, "cache_control": {"type": "ephemeral"}}]
+                if volatile.strip():
+                    blocks.append({"type": "text", "text": volatile})
+                message = {**message, "content": blocks}
+            else:
+                message = {**message, "content": f"{stable}\n\n{volatile}" if volatile.strip() else stable}
+        resolved.append(message)
+    return resolved
+
+
 MEMORY_RULES_READ_ONLY = """[记忆规则]
 上面的主人画像和长期记忆就是你的记忆，直接使用即可。在这里你没有办法保存或修改记忆；主人让你记住什么时，请他回到桌面上再说一次，不要说已经记住了。"""
 
@@ -317,7 +343,14 @@ class LLMBackend:
         return call_id, name, arguments
 
     def _build_system_prompt(self, pack_id: Optional[str] = None, source: str = "desktop") -> str:
-        """Build layered system prompt: SOUL → User Profile → Long-term Memory → Daily Logs."""
+        stable, volatile = self._build_system_layers(pack_id=pack_id, source=source)
+        return f"{stable}\n\n{volatile}" if volatile else stable
+
+    def _build_system_layers(self, pack_id: Optional[str] = None, source: str = "desktop") -> Tuple[str, str]:
+        """Return (stable, volatile): SOUL → User Profile → Long-term Memory → rules, then Daily Logs → last session.
+
+        Stable layers come first so prompt caches (DeepSeek automatic, Claude explicit) can reuse them.
+        """
         # 1. Soul core: prefer SOUL.txt, fallback to configured prompt
         try:
             target_pack_id = pack_id if pack_id else self.config.pack_manager.active_pack_id
@@ -330,6 +363,7 @@ class LLMBackend:
             base_prompt = self.config.get_prompt(pack_id=pack_id)
 
         parts = [base_prompt]
+        volatile = []
 
         try:
             target_pack_id = pack_id if pack_id else self.config.pack_manager.active_pack_id
@@ -367,7 +401,7 @@ class LLMBackend:
                             log_content = log_content[:1500] + "\n…[日志过长已截断]"
                         log_parts.append(f"[{date_str}]\n{log_content}")
             if log_parts:
-                parts.append("[Recent Activity]\n" + "\n\n".join(log_parts))
+                volatile.append("[Recent Activity]\n" + "\n\n".join(log_parts))
 
             # 5. Last session context (same-day only, injected after restart)
             session_file = memory_dir / "last_session.json"
@@ -386,7 +420,7 @@ class LLMBackend:
                                 content = content.replace('[', '【').replace(']', '】').replace('<', '＜').replace('>', '＞')
                                 lines.append(f"{role_label}: {content[:200]}")
                             saved_at = session_data.get("saved_at", "")
-                            parts.append(f"[上次对话记录 {saved_at}]\n" + "\n".join(lines))
+                            volatile.append(f"[上次对话记录 {saved_at}]\n" + "\n".join(lines))
                 except Exception:
                     pass
 
@@ -396,11 +430,15 @@ class LLMBackend:
         # Only desktop turns are given tools (see query()), so only they can write memory.
         writable = source == "desktop" and self._mcp_manager is not None and self._mcp_manager.enabled
         parts.append(MEMORY_RULES if writable else MEMORY_RULES_READ_ONLY)
-        return "\n\n".join(parts)
+        return "\n\n".join(parts), "\n\n".join(volatile)
 
     def _build_messages(self, question: str, extra_context: Optional[str] = None, history: Optional[ConversationHistory] = None, pack_id: Optional[str] = None, source: str = "desktop", matched_skills: Optional[list] = None) -> list:
         messages = []
-        system_prompt = self._build_system_prompt(pack_id=pack_id, source=source)
+        # system_prompt collects the parts that stay the same from turn to turn; volatile_parts
+        # (recent activity, the clock, skill patches) go after CACHE_BREAK so they never
+        # invalidate the cached prefix.
+        system_prompt, volatile = self._build_system_layers(pack_id=pack_id, source=source)
+        volatile_parts = [volatile] if volatile else []
 
         context_parts = []
         if self.config.enable_time_context:
@@ -409,7 +447,7 @@ class LLMBackend:
             context_parts.append(f"[User IP: {self._ip_context}]")
 
         if context_parts:
-            system_prompt = f"{system_prompt}\n\nEnvironment Context:\n" + "\n".join(context_parts)
+            volatile_parts.append("Environment Context:\n" + "\n".join(context_parts))
 
         if source == "desktop" and self._mcp_manager and self._mcp_manager.enabled and self._mcp_manager.has_tools():
             system_prompt = f"{system_prompt}\n\n{self._get_mcp_system_instruction()}"
@@ -432,7 +470,7 @@ class LLMBackend:
                 matched_skills = skill_manager.match(question)
             skill_patch = skill_manager.build_context_patch(matched_skills)
             if skill_patch:
-                system_prompt = f"{system_prompt}{skill_patch}"
+                volatile_parts.append(skill_patch.strip())
 
         if self.config.tts_language == "ja":
             ja_tts_instruction = (
@@ -448,7 +486,7 @@ class LLMBackend:
             )
             system_prompt = f"{system_prompt}{ja_tts_instruction}"
 
-        messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "system", "content": system_prompt + CACHE_BREAK + "\n\n".join(volatile_parts)})
 
         question_blocks = []
         if source and source != "desktop" and source != "idle_trigger":
@@ -868,11 +906,18 @@ class LLMBackend:
         if "gemini-3" in resolved_model.lower() and temperature < 1.0:
             print(f"[LLM] Overriding temperature for {resolved_model}: {temperature} -> 1.0 (Required for Gemini 3)")
             temperature = 1.0
+        is_claude = resolved_model.startswith("anthropic/")
+        messages = _apply_cache_break(messages, cache=is_claude)
+        # Current Claude models reject temperature/top_p ("deprecated for this model"); let them use defaults.
+        sampling = {} if is_claude else {"temperature": temperature, "top_p": top_p}
+        if is_claude and self.config.get_llm_config().get("effort"):
+            # Passed as Anthropic's own output_config: LiteLLM's reasoning_effort maps newer
+            # Claude models to budget_tokens, which they reject.
+            sampling["output_config"] = {"effort": self.config.get_llm_config()["effort"]}
         request_payload = {
             "model": resolved_model,
             "messages": messages,
-            "temperature": temperature,
-            "top_p": top_p,
+            **sampling,
             "max_tokens": max_tokens
         }
         if base_url:
@@ -886,8 +931,7 @@ class LLMBackend:
         response = await acompletion(
             model=resolved_model,
             messages=messages,
-            temperature=temperature,
-            top_p=top_p,
+            **sampling,
             max_tokens=max_tokens,
             api_key=api_key or None,
             base_url=base_url or None,

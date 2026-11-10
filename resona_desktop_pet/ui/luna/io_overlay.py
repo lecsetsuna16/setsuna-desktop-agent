@@ -5,6 +5,14 @@ from typing import Optional
 import os
 from pathlib import Path
 
+# Long replies scroll with the mouse wheel; a thin translucent bar shows when there is more text.
+SCROLLBAR_STYLE = (
+    "QScrollBar:vertical { background: transparent; width: 6px; margin: 2px 0; }"
+    "QScrollBar::handle:vertical { background: rgba(255, 255, 255, 90); border-radius: 3px; min-height: 18px; }"
+    "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
+    "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }"
+)
+
 class IOOverlay(QWidget):
 
     
@@ -42,7 +50,8 @@ class IOOverlay(QWidget):
         self.edit = QTextEdit(self)
         self.edit.setAcceptRichText(False)
         self.edit.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.edit.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.edit.verticalScrollBar().setStyleSheet(SCROLLBAR_STYLE)
         self.edit.setFrameStyle(QFrame.Shape.NoFrame)
         self.edit.viewport().setAutoFillBackground(False)
         self.edit.setStyleSheet("background: transparent; color: white;")
@@ -52,11 +61,20 @@ class IOOverlay(QWidget):
         self.edit.textChanged.connect(self._on_text_changed)
         
 
-        self.body = QLabel(self)
+        # Read-only text area rather than a QLabel, so replies longer than the box can scroll.
+        self.body = QTextEdit(self)
         self.body.setVisible(False)
-        self.body.setWordWrap(True)
-        self.body.setStyleSheet("color: white;")
-        self.body.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.body.setReadOnly(True)
+        self.body.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
+        self.body.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.body.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.body.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.body.verticalScrollBar().setStyleSheet(SCROLLBAR_STYLE)
+        self.body.setFrameStyle(QFrame.Shape.NoFrame)
+        self.body.viewport().setAutoFillBackground(False)
+        self.body.viewport().setCursor(Qt.CursorShape.ArrowCursor)
+        self.body.document().setDocumentMargin(0)
+        self.body.setStyleSheet("background: transparent; color: white;")
         
         self.to_input()
         
@@ -189,18 +207,26 @@ class IOOverlay(QWidget):
         self.update()
         
         self.typing_timer.stop()
+        self.body.setPlainText("")
         if animate and text:
             self.full_text = text
             self.current_char_index = 0
-            self.body.setText("")
             self.typing_timer.start(30)
         else:
-            self.body.setText(text)
-            
+            self._set_body_text(text)
+
+    def _set_body_text(self, text: str):
+        # Follow the newest line while typing, unless the reader has scrolled up to read earlier text.
+        bar = self.body.verticalScrollBar()
+        follow = bar.value() >= bar.maximum() - 2
+        previous = bar.value()
+        self.body.setPlainText(text)
+        bar.setValue(bar.maximum() if follow else previous)
+
     def _type_next_char(self):
         if self.current_char_index < len(self.full_text):
             self.current_char_index += 1
-            self.body.setText(self.full_text[:self.current_char_index])
+            self._set_body_text(self.full_text[:self.current_char_index])
         else:
             self.typing_timer.stop()
         
@@ -246,7 +272,7 @@ class IOOverlay(QWidget):
 
         style = f"color: {text_color};"
         self.header.setStyleSheet(style)
-        self.body.setStyleSheet(style)
+        self.body.setStyleSheet(f"background: transparent; {style}")
         self.edit.setStyleSheet(f"background: transparent; {style}")
 
         target_font_path = None

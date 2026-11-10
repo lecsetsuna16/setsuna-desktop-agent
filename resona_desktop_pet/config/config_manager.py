@@ -433,7 +433,7 @@ class ConfigManager:
 
     @property
     def ocr_sentence_limit(self) -> int:
-        return self.getint("OCR", "sentence_limit", 4)
+        return self.getint("OCR", "sentence_limit", 5)
 
     @property
     def ocr_baidu_api_key(self) -> str:
@@ -602,7 +602,7 @@ class ConfigManager:
 
     @property
     def sovits_text_split_method(self) -> str:
-        return self.get("SoVITS", "text_split_method", "cut5")
+        return self.get("SoVITS", "text_split_method", "cut2")
 
     @property
     def sovits_fragment_interval(self) -> float:
@@ -858,6 +858,8 @@ class ConfigManager:
             "model_name": self.get(target_section, "model_name", ""),
             # 手动聊天/工具模型路由默认关闭；关闭时所有请求统一走 model_name。
             "routing_enabled": self.getboolean(target_section, "routing_enabled", False),
+            # Claude only: thinking depth (low / medium / high / max); empty = model default.
+            "effort": self.get(target_section, "effort", "").strip().lower(),
             # chat_model_name：纯聊天时降级使用的轻量模型。
             # 仅 routing_enabled=true 时生效。
             "chat_model_name": self.get(target_section, "chat_model_name", ""),

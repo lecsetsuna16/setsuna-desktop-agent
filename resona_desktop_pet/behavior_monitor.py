@@ -27,6 +27,7 @@ class BehaviorMonitor(QThread):
         self.triggers = []
         self.app_start_time = time.time()
         self.global_history = {}
+        self._idle_latch = {}  # once_per_idle rules: trigger group -> idle seconds when it fired
         self.trigger_counts = {}
         self.pid_history = {}
         self.triggered_pids = set()
@@ -227,6 +228,11 @@ class BehaviorMonitor(QThread):
             if rule.get("startup_only") and not is_startup: continue
             rule_id = str(rule.get("id", "default"))
             gid = rule.get("trigger_group_id", rule_id)
+            if rule.get("once_per_idle") and gid in self._idle_latch:
+                # Already fired while the user is away; keyboard/mouse input resets idle and re-arms it.
+                if idle >= self._idle_latch[gid]:
+                    continue
+                del self._idle_latch[gid]
             if not is_debug:
                 if now - self.global_history.get(gid, 0) < rule.get("cooldown", 5): continue
                 if self.trigger_counts.get(gid, 0) >= rule.get("max_triggers", 9999): continue
@@ -239,6 +245,8 @@ class BehaviorMonitor(QThread):
                 self.global_history[gid] = now
                 self._last_any_trigger_time = now
                 self.trigger_counts[gid] = self.trigger_counts.get(gid, 0) + 1
+                if rule.get("once_per_idle"):
+                    self._idle_latch[gid] = idle
                 if not self.config.disable_actions:
                     self.trigger_matched.emit(rule.get("actions", []))
                 break

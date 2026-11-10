@@ -697,10 +697,11 @@
         "cooldown": 330,
         "max_triggers": 9999,
         "one_shot_per_pid": false,
+        "once_per_idle": true,
         "conditions": [
             {
                 "type": "idle_duration",
-                "sec": 300
+                "sec": 1080
             }
         ],
         "actions": [

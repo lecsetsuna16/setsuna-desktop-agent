@@ -483,6 +483,11 @@ class SettingsDialog(QDialog):
 
         self.tts_text_split_combo = QComboBox()
         self.tts_text_split_combo.addItems(["cut0", "cut1", "cut2", "cut3", "cut4", "cut5"])
+        self.tts_text_split_combo.setToolTip(
+            "How a reply is cut before synthesis; segments are synthesized one after another.\n"
+            "cut0: no cut  ·  cut1: every 4 sentences  ·  cut2: ~50 characters per segment (recommended)\n"
+            "cut3: at Chinese full stops (。)  ·  cut4: at English full stops (.)  ·  cut5: at every punctuation mark (slowest)"
+        )
         tts_layout.addRow("Text Split Method:", self.tts_text_split_combo)
 
         self.tts_fragment_interval_spin = QDoubleSpinBox()
@@ -570,7 +575,9 @@ class SettingsDialog(QDialog):
 
         self.ocr_sentence_limit_spin = QSpinBox()
         self.ocr_sentence_limit_spin.setRange(0, 20)
-        self.ocr_sentence_limit_spin.setToolTip("0 to disable the limit note")
+        self.ocr_sentence_limit_spin.setToolTip(
+            "Maximum sentences per reply, sent with every message (not only when OCR is on). 0 disables it."
+        )
         ocr_layout.addRow("Response Sentence Limit:", self.ocr_sentence_limit_spin)
 
         self.ocr_baidu_api_key_edit = QLineEdit()
