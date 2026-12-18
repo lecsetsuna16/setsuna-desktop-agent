@@ -1,12 +1,12 @@
 # 雪菜桌宠 · v110
 
-[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218.1/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261218.1) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
+[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218.2/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261218.2) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
 
 Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态外观、语音、听写、感知与工具都可以独立安装。后台服务默认按需启动，空闲五分钟后释放。
 
 ## 第一次运行
 
-1. 准备 Windows 10/11 和 64 位 Python 3.10–3.12。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218.1/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
+1. 准备 Windows 10/11 和 64 位 Python 3.10–3.12。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218.2/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
 2. 双击 `install.cmd` 安装依赖，再双击 `run.bat`。未设置模型时可以先查看和拖动桌宠。
 3. 右键打开中控面板，选择模型，填写自己的服务配置。运行 `install.cmd --shortcut` 可创建桌面快捷方式。
 

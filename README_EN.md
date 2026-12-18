@@ -1,6 +1,6 @@
 # Setsuna Desktop Pet · v110
 
-[中文](README.md) · [Windows base package](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218.1/setsuna-core.zip) · [Release files and SHA-256 checksums](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261218.1)
+[中文](README.md) · [Windows base package](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218.2/setsuna-core.zip) · [Release files and SHA-256 checksums](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261218.2)
 
 On Windows 10 or 11 with 64-bit Python 3.10–3.12, extract the base package to a writable directory. Run `install.cmd`, then `run.bat`. Right-click the pet to configure a model. Keep credentials in the local config.cfg and personal instructions in packs/setsuna/prompts/SOUL.local.txt.
 
