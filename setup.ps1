@@ -1,4 +1,9 @@
-# Setsuna Desktop Pet Ultimate Setup Script
+# Default to the minimal desktop. Explicit -Legacy offers the old engine downloader.
+param([switch]$Legacy)
+if (!$Legacy) {
+    & (Join-Path $PSScriptRoot "install.cmd")
+    exit $LASTEXITCODE
+}
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 
@@ -221,8 +226,8 @@ if (-not $skipInstall) {
         Write-Host "          Ensure you are using Python 3.10 - 3.14, or switch to Mode 3." -ForegroundColor Yellow
     }
 
-    Write-Host '[Resona] Installing dependencies from requirements.txt...'
-    $pipArgs = @("install", "-r", "requirements.txt", "--no-warn-script-location", "--upgrade", "--prefer-binary")
+    Write-Host '[Resona] Installing dependencies from requirements/full.txt...'
+    $pipArgs = @("install", "-r", "requirements/full.txt", "--no-warn-script-location", "--upgrade", "--prefer-binary")
 
     if ($useMirror -eq 'Y' -or $useMirror -eq 'y') {
         $pipArgs += @("-i", "https://pypi.tuna.tsinghua.edu.cn/simple")

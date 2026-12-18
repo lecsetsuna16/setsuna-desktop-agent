@@ -7,8 +7,21 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
+# Keep in-process tools usable without installing the external MCP transport.
+def ClientSession(*args, **kwargs):
+    from mcp import ClientSession as session
+    return session(*args, **kwargs)
+
+
+def stdio_client(*args, **kwargs):
+    from mcp.client.stdio import stdio_client as transport
+    return transport(*args, **kwargs)
+
+
+def StdioServerParameters(**kwargs):
+    from mcp import StdioServerParameters as params
+    return params(**kwargs)
+
 
 from ..cleanup_manager import register_cleanup
 from ..config import ConfigManager
@@ -27,7 +40,8 @@ class MCPServerSpec:
 
 
 class MCPManager:
-    def __init__(self, config: ConfigManager):
+    def __init__(self, config: ConfigManager, *, specs=None, auto_cleanup=True):
+        self._specs = specs
         self.config = config
         self.enabled = config.mcp_enabled
         self.server_dir = Path(config.config_path).parent / config.mcp_server_dir
@@ -45,7 +59,8 @@ class MCPManager:
         self._started = False
         self._local_tools = {}
         self._pending_calls = {}
-        register_cleanup(self.stop_sync)
+        if auto_cleanup:
+            register_cleanup(self.stop_sync)
 
     def has_tools(self) -> bool:
         return bool(self._tools_cache or self._local_tools)
@@ -180,6 +195,8 @@ class MCPManager:
         return keywords
 
     def _scan_server_specs(self) -> List[MCPServerSpec]:
+        if self._specs is not None:
+            return self._specs
         if not self.server_dir.exists():
             return []
         candidates = []
@@ -321,7 +338,7 @@ class MCPManager:
     def _register_server_tools(self, spec, session, tools):
         tool_names = []
         for tool in tools:
-            if tool.name in self._tool_index:
+            if tool.name in self._tool_index or tool.name in self._local_tools:
                 logger.warning(f"[MCP] Tool name conflict skipped: {tool.name}")
                 continue
             params = tool.inputSchema or {"type": "object", "properties": {}}
@@ -399,6 +416,10 @@ class MCPManager:
             loop.create_task(self.stop())
         else:
             asyncio.run_coroutine_threadsafe(self.stop(), self._loop).result(timeout=10)
+
+    def remove_local_tools(self, server):
+        self._local_tools = {name: entry for name, entry in self._local_tools.items()
+                             if entry["server"] != server}
 
     def register_local_tool(self, definition, handler, server="live2d.local"):
         name = definition["function"]["name"]

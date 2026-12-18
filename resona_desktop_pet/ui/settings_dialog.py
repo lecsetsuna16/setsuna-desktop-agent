@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QTabWidget, QWidget,
     QLabel, QLineEdit, QComboBox, QCheckBox, QSpinBox, QDoubleSpinBox,
-    QPushButton, QGroupBox, QFormLayout, QFileDialog, QMessageBox
+    QPushButton, QGroupBox, QFormLayout, QFileDialog, QMessageBox, QScrollArea
 )
 
 from ..config import ConfigManager
@@ -20,12 +20,19 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self.config = config
         self.project_root = Path(config.config_path).parent
-        self.current_model_num = -1
-
-        self.setWindowTitle("Setsuna Desktop Pet - Settings")
-        self.setMinimumSize(980, 900)
-        self.resize(980, 900)
+        self._llm_drafts = {}
+        self._editing_section = None
+        self.setWindowTitle("雪菜桌宠 · 中控面板")
+        area = self.screen().availableGeometry()
+        self.resize(min(1020, area.width() - 32), min(820, area.height() - 72))
         self.setStyleSheet("""
+            QScrollArea { border: none; background: #242424; }
+            QWidget#settingsPage { background: #242424; }
+            QLabel#sectionTitle { color: #adccff; font-weight: bold; padding-top: 5px; }
+            QLabel#modelName { font-weight: bold; }
+            QLabel#note { color: #b8c5d6; padding-top: 6px; }
+            QPushButton#saveButton { background: #365eb9; font-weight: bold; }
+            QPushButton#saveButton:hover { background: #466fd0; }
             QDialog {
                 background-color: #1f1f1f;
             }
@@ -95,18 +102,25 @@ class SettingsDialog(QDialog):
             QTabBar::tab {
                 background-color: #2d2d2d;
                 color: #cfcfcf;
-                padding: 8px 20px;
+                padding: 9px 13px;
                 border-top-left-radius: 5px;
                 border-top-right-radius: 5px;
             }
             QTabBar::tab:selected {
-                background-color: #3a3a3a;
+                background-color: #304569;
                 color: #ffffff;
             }
         """)
 
         self._setup_ui()
         self._load_settings()
+        for name, source in (("voice", self.tts_enabled_check), ("stt", self.stt_enabled_check),
+                             ("behavior", self.behavior_enabled_check)):
+            quick = self.quick_checks[name]
+            quick.setChecked(source.isChecked())
+            quick.setEnabled(source.isEnabled())
+            source.toggled.connect(quick.setChecked)
+            quick.toggled.connect(source.setChecked)
 
     def _setup_ui(self):
 
@@ -115,28 +129,36 @@ class SettingsDialog(QDialog):
         layout.setSpacing(15)
 
 
-        tabs = QTabWidget()
-        tabs.addTab(self._create_general_tab(), "General")
-        tabs.addTab(self._create_appearance_tab(), "Appearance")
-        tabs.addTab(self._create_behavior_tab(), "Behavior")
-        tabs.addTab(self._create_llm_tab(), "LLM")
-        tabs.addTab(self._create_tts_tab(), "TTS")
-        tabs.addTab(self._create_stt_tab(), "STT")
-        tabs.addTab(self._create_ocr_tab(), "OCR")
-        tabs.addTab(self._create_weather_tab(), "Weather")
-        tabs.addTab(self._create_physics_tab(), "Physics")
+        self.tabs = tabs = QTabWidget()
+        for name, factory in (
+            ("功能包", self._create_modules_tab), ("常规", self._create_general_tab),
+            ("外观", self._create_appearance_tab), ("感知", self._create_behavior_tab),
+            ("对话模型 · LLM", self._create_llm_tab), ("朗读 · TTS", self._create_tts_tab),
+            ("听写 · STT", self._create_stt_tab), ("识图 · OCR", self._create_ocr_tab),
+            ("天气", self._create_weather_tab), ("物理", self._create_physics_tab),
+        ):
+            page = factory()
+            page.setObjectName("settingsPage")
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setWidget(page)
+            tabs.addTab(scroll, name)
+            if factory == self._create_llm_tab:
+                self.llm_page = scroll
+                self.model_button.clicked.connect(lambda: self.tabs.setCurrentWidget(self.llm_page))
         layout.addWidget(tabs)
 
 
         button_layout = QHBoxLayout()
         button_layout.addStretch()
 
-        cancel_btn = QPushButton("Cancel")
+        cancel_btn = QPushButton("取消")
         cancel_btn.setObjectName("cancelButton")
         cancel_btn.clicked.connect(self.reject)
         button_layout.addWidget(cancel_btn)
 
-        save_btn = QPushButton("Save")
+        save_btn = QPushButton("保存")
+        save_btn.setObjectName("saveButton")
         save_btn.clicked.connect(self._save_settings)
         button_layout.addWidget(save_btn)
 
@@ -152,6 +174,123 @@ class SettingsDialog(QDialog):
         layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         layout.setRowWrapPolicy(QFormLayout.RowWrapPolicy.DontWrapRows)
         return layout
+
+    def _create_modules_tab(self):
+        from ..modules import installed
+        available = self.available = installed(self.config)
+        tab = QWidget()
+        layout = self._make_form_layout(tab)
+        def heading(label):
+            title = QLabel(label)
+            title.setObjectName("sectionTitle")
+            layout.addRow(title)
+
+        heading("角色与对话")
+        self.renderer_combo = QComboBox()
+        pm = self.config.pack_manager
+        forms = [("fullbody_v110", "Live2D · 全身 v110"), ("chibi", "Live2D · Q 版")]
+        from ..renderers import selection
+        selected_form = selection(self.config)
+        if pm.active_pack_id != "setsuna":
+            forms = [("live2d", "Live2D · 角色包")]
+        elif selected_form == "fullbody_v104":
+            selected_form = "fullbody_v110"
+        elif selected_form == "live2d":
+            from ..renderers import preferred_form
+            selected_form = preferred_form(pm.packs_dir / pm.active_pack_id)
+        for key, name in [("sprite", "静态立绘"), *forms,
+                          ("3d", "3D · 待开发"), ("auto", "沿用角色包设置")]:
+            ok = key in ("auto", "sprite") or (key != "3d" and available.get(key, False))
+            self.renderer_combo.addItem(name if ok or key == "3d" else name + "（未安装）", key)
+            self.renderer_combo.model().item(self.renderer_combo.count() - 1).setEnabled(ok)
+        selected = self.renderer_combo.findData(selected_form)
+        if selected_form == "auto" and pm.active_pack_id == "setsuna":
+            from ..live2d.protocol import live2d_settings
+            from ..renderers import FORMS
+            _, active = live2d_settings(self.config)
+            model = active.get("model") if active.get("enabled") else None
+            current = next((name for key, name in forms
+                            if model == FORMS.get(key) and available.get(key)), "静态立绘")
+            self.renderer_combo.setItemText(selected, f"沿用角色包设置（当前为{current}）")
+        self.renderer_combo.setCurrentIndex(max(0, selected))
+        layout.addRow("外观（单选）", self.renderer_combo)
+        model_row = QHBoxLayout()
+        self.model_summary = QLabel()
+        self.model_summary.setObjectName("modelName")
+        self.model_summary.setWordWrap(True)
+        self.model_button = QPushButton("切换模型")
+        self.model_button.setAutoDefault(False)
+        model_row.addWidget(self.model_summary, 1)
+        model_row.addWidget(self.model_button)
+        layout.addRow("对话模型", model_row)
+        heading("后台服务")
+        self.service_mode = QComboBox()
+        self.service_mode.addItem("按需加载 · 空闲后释放", "on_demand")
+        self.service_mode.addItem("仅语音常驻 · 听写与工具按需加载", "voice_resident")
+        self.service_mode.addItem("全部常驻 · 预热已开启的服务", "resident")
+        self.service_mode.setCurrentIndex(max(0, self.service_mode.findData(
+            self.config.get("Services", "mode", "on_demand").strip().lower())))
+        layout.addRow("语音、听写和外部工具", self.service_mode)
+        self.idle_seconds = QSpinBox()
+        self.idle_seconds.setRange(1, 86400)
+        self.idle_seconds.setSuffix(" 秒")
+        self.idle_seconds.setValue(self.config.service_idle_seconds)
+        self.idle_seconds.setEnabled(not self.config.services_resident)
+        self.service_mode.currentIndexChanged.connect(
+            lambda _: self.idle_seconds.setEnabled(self.service_mode.currentData() != "resident"))
+        layout.addRow("空闲释放时间", self.idle_seconds)
+        self.quick_checks = {}
+        for key, label in (("voice", "语音朗读 · TTS"), ("stt", "语音听写 · STT"),
+                           ("behavior", "Trigger 事件触发")):
+            self.quick_checks[key] = check = QCheckBox(label)
+            status = "已安装" if available[key] else "未安装"
+            if key == "voice" and available[key] and not available["engine"]:
+                status = "已检测到音色，还需 GPT-SoVITS 引擎"
+            if key == "behavior" and available[key]:
+                status = "关闭后停止环境感知和聊天关键词。空闲主动对话、定时提醒单独控制。"
+            if key == "voice":
+                row = QHBoxLayout()
+                row.addWidget(QLabel(status))
+                row.addSpacing(22)
+                self.stream_voice = QCheckBox("流式朗读（可选）")
+                self.stream_voice.setToolTip("默认整句合成后播放，开口稍慢但更连贯。\n勾选后使用流式模式 2，开口较快，长句中间可能停顿。")
+                self.stream_voice.setChecked(self.config.voice_streaming)
+                self.stream_voice.setEnabled(available[key])
+                row.addWidget(self.stream_voice)
+                hint = QLabel("默认整句合成后播放")
+                hint.setStyleSheet("color: #b8c5d6;")
+                row.addSpacing(12)
+                row.addWidget(hint)
+                row.addStretch()
+                layout.addRow(check, row)
+            else:
+                hint = QLabel(status)
+                hint.setWordWrap(True)
+                layout.addRow(check, hint)
+        heading("互动与扩展")
+        self.module_checks = {}
+        for section, label, required in [
+            ("MCP", "允许桌面工具和长期记忆写入", None),
+            ("Skills", "技能库", "skills"), ("Timer", "定时提醒", None),
+            ("IdleTrigger", "空闲主动对话", None),
+            ("HTML", "Web 服务与 QQ 接口", "web"), ("ExternalAPI", "外部 WebSocket", "web"),
+        ]:
+            check = QCheckBox(label)
+            check.setChecked(self.config.getboolean(section, "enabled", False))
+            if required and not available[required]:
+                check.setEnabled(False)
+                check.setText(label + "（未安装）")
+            self.module_checks[section] = check
+            layout.addRow(check)
+        details = [label for key, label in (("engine", "GPT-SoVITS 引擎"),
+                   ("tools", "外部 MCP 工具"), ("cover", "翻唱接口")) if available[key]]
+        layout.addRow("其他已检测组件", QLabel("、".join(details) or "无"))
+        note = QLabel("保存后切换外观和已装功能。对话模型从下一次请求开始使用。Web 与外部接口需重启。\n"
+                      "加装扩展时，将同版 ZIP 放进 downloads，再运行 install.cmd。翻唱还需 RVC 和 UVR。")
+        note.setObjectName("note")
+        note.setWordWrap(True)
+        layout.addRow(note)
+        return tab
 
     def _create_general_tab(self) -> QWidget:
         widget = QWidget()
@@ -303,7 +442,7 @@ class SettingsDialog(QDialog):
         behavior_group = QGroupBox("Behavior Monitor")
         behavior_layout = self._make_form_layout(behavior_group)
         
-        self.behavior_enabled_check = QCheckBox("Enable Behavior Monitor")
+        self.behavior_enabled_check = QCheckBox("Trigger 事件触发（环境感知与桌面聊天关键词）")
         behavior_layout.addRow(self.behavior_enabled_check)
         
         self.behavior_interval_spin = QDoubleSpinBox()
@@ -367,7 +506,7 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(widget)
 
 
-        model_group = QGroupBox("Model Selection")
+        model_group = QGroupBox("对话模型")
         model_layout = self._make_form_layout(model_group)
 
         self.model_select_combo = QComboBox()
@@ -383,30 +522,29 @@ class SettingsDialog(QDialog):
             "9: OpenAI Compatible",
             "10: Zhipu (GLM)"
         ])
-        self.model_select_combo.currentIndexChanged.connect(self._on_model_changed)
-        model_layout.addRow("Provider (need restart):", self.model_select_combo)
+        model_layout.addRow("服务商", self.model_select_combo)
 
         self.llm_mode_combo = QComboBox()
         self.llm_mode_combo.addItems(["cloud", "local"])
-        model_layout.addRow("Mode (need restart):", self.llm_mode_combo)
+        model_layout.addRow("连接方式", self.llm_mode_combo)
 
         layout.addWidget(model_group)
 
 
-        api_group = QGroupBox("API Configuration")
+        api_group = QGroupBox("连接参数")
         api_layout = self._make_form_layout(api_group)
 
         self.api_key_edit = QLineEdit()
         self.api_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
-        api_layout.addRow("API Key (need restart):", self.api_key_edit)
+        api_layout.addRow("API Key", self.api_key_edit)
 
         self.base_url_edit = QLineEdit()
-        api_layout.addRow("Base URL (need restart):", self.base_url_edit)
+        api_layout.addRow("Base URL", self.base_url_edit)
 
         self.model_name_edit = QLineEdit()
-        api_layout.addRow("Model Name (need restart):", self.model_name_edit)
+        api_layout.addRow("模型名称", self.model_name_edit)
 
-        self.routing_enabled_check = QCheckBox("Enable manual chat/tool model routing")
+        self.routing_enabled_check = QCheckBox("按普通聊天与工具请求分流")
         self.routing_enabled_check.setToolTip(
             "Off: every request uses Model Name.\n"
             "On: simple chat may use Chat Model Name while tools use Model Name."
@@ -414,18 +552,18 @@ class SettingsDialog(QDialog):
         api_layout.addRow(self.routing_enabled_check)
 
         self.chat_model_name_edit = QLineEdit()
-        self.chat_model_name_edit.setPlaceholderText("Used only when manual routing is enabled")
+        self.chat_model_name_edit.setPlaceholderText("可选，仅在分流开启时使用")
         self.chat_model_name_edit.setToolTip(
             "Chat/routing model used for simple replies (no tools).\n"
             "When set, the main Model Name above is used only for tool/reasoning calls.\n"
             "Example: Model Name = deepseek-reasoner, Chat Model = deepseek-chat"
         )
-        api_layout.addRow("Chat Model Name (routing, need restart):", self.chat_model_name_edit)
+        api_layout.addRow("聊天分流模型", self.chat_model_name_edit)
 
         layout.addWidget(api_group)
 
 
-        prompt_group = QGroupBox("Prompt")
+        prompt_group = QGroupBox("提示词")
         prompt_layout = self._make_form_layout(prompt_group)
 
         self.prompt_source_combo = QComboBox()
@@ -600,7 +738,7 @@ class SettingsDialog(QDialog):
         self.ocr_tencent_secret_key_label = QLabel("Tencent Secret Key:")
         ocr_layout.addRow(self.ocr_tencent_secret_key_label, self.ocr_tencent_secret_key_edit)
 
-        self.ocr_provider_combo.currentIndexChanged.connect(self._on_ocr_provider_changed)
+        self.ocr_provider_combo.currentIndexChanged.connect(self._update_ocr_provider_fields)
         self._update_ocr_provider_fields()
 
         layout.addWidget(ocr_group)
@@ -736,17 +874,19 @@ class SettingsDialog(QDialog):
         self.weather_api_key_edit.setText(self.config.weather_api_key)
 
 
-        self.model_select_combo.blockSignals(True)
         self.model_select_combo.setCurrentIndex(self.config.model_select - 1)
-        self.current_model_num = self.config.model_select
-        self.model_select_combo.blockSignals(False)
         self.llm_mode_combo.setCurrentText(self.config.llm_mode)
         self._load_llm_config()
+        self.model_select_combo.currentIndexChanged.connect(self._load_llm_config)
+        self.llm_mode_combo.currentIndexChanged.connect(self._load_llm_config)
+        self.model_name_edit.textChanged.connect(self._refresh_model_summary)
         self.prompt_source_combo.setCurrentText(self.config.prompt_source)
         self.prompt_file_edit.setText(self.config.prompt_file_path)
 
 
-        self.tts_enabled_check.setChecked(self.config.sovits_enabled)
+        self.tts_enabled_check.setChecked(self.config.getboolean("SoVITS", "enabled", False))
+        self.tts_enabled_check.setEnabled(self.available["voice"] or self.tts_enabled_check.isChecked())
+        self.behavior_enabled_check.setEnabled(self.available["behavior"] or self.behavior_enabled_check.isChecked())
         self.tts_device_combo.setCurrentText(self.config.sovits_device)
         self.tts_temperature_spin.setValue(self.config.sovits_temperature)
         self.tts_top_p_spin.setValue(self.config.sovits_top_p)
@@ -757,7 +897,8 @@ class SettingsDialog(QDialog):
         self.tts_model_dir_edit.setText(self.config.sovits_model_dir)
 
 
-        self.stt_enabled_check.setChecked(self.config.stt_enabled)
+        self.stt_enabled_check.setChecked(self.config.getboolean("STT", "enabled", False))
+        self.stt_enabled_check.setEnabled(self.available["stt"] or self.stt_enabled_check.isChecked())
         self.stt_hotkey_edit.setText(self.config.stt_hotkey)
         self.stt_language_combo.setCurrentText(self.config.stt_language)
         self.stt_silence_spin.setValue(self.config.stt_silence_threshold)
@@ -796,78 +937,50 @@ class SettingsDialog(QDialog):
         self.physics_ignore_borderless_check.setChecked(self.config.physics_ignore_borderless_fullscreen)
         self.physics_screen_padding_spin.setValue(self.config.physics_screen_padding)
 
+    def _refresh_model_summary(self):
+        prefix = ("本地" if self.llm_mode_combo.currentText() == "local"
+                  else self.model_select_combo.currentText().partition(": ")[2])
+        self.model_summary.setTextFormat(Qt.PlainText)
+        self.model_summary.setText(f"{prefix}   /   {self.model_name_edit.text().strip() or '未设置'}")
+
+    def _remember_llm_fields(self):
+        if self._editing_section is None:
+            return
+        values = {"api_key": self.api_key_edit.text(), "base_url": self.base_url_edit.text(),
+                  "model_name": self.model_name_edit.text()}
+        if self._editing_section == "Model_Local":
+            # A local endpoint may need a non-empty placeholder. Never inherit
+            # a cloud provider's key from the client environment.
+            values["api_key"] = values["api_key"] or "local"
+        else:
+            values.update(routing_enabled=str(self.routing_enabled_check.isChecked()).lower(),
+                          chat_model_name=self.chat_model_name_edit.text().strip())
+        self._llm_drafts[self._editing_section] = values
+
     def _load_llm_config(self):
+        # Switching tabs/providers is a preview. Do not mutate the live client or
+        # copy local credentials to the last selected cloud provider.
+        self._remember_llm_fields()
+        local = self.llm_mode_combo.currentText() == "local"
+        self.model_select_combo.setEnabled(not local)
+        self.routing_enabled_check.setEnabled(not local)
+        self.chat_model_name_edit.setEnabled(not local)
+        section = self.config.model_section("local" if local else self.model_select_combo.currentIndex() + 1)
+        self._editing_section = section
+        draft = self._llm_drafts.get(section, {})
+        for key, field in (("api_key", self.api_key_edit), ("base_url", self.base_url_edit),
+                           ("model_name", self.model_name_edit), ("chat_model_name", self.chat_model_name_edit)):
+            field.setText(draft.get(key, self.config.get(section, key, "")))
+        routing = draft.get("routing_enabled", str(self.config.getboolean(section, "routing_enabled", False)).lower())
+        self.routing_enabled_check.setChecked(not local and routing == "true")
+        self._refresh_model_summary()
 
-        llm_config = self.config.get_llm_config()
-        self.api_key_edit.setText(llm_config.get("api_key", ""))
-        self.base_url_edit.setText(llm_config.get("base_url", ""))
-        self.model_name_edit.setText(llm_config.get("model_name", ""))
-        self.routing_enabled_check.setChecked(llm_config.get("routing_enabled", False))
-        self.chat_model_name_edit.setText(llm_config.get("chat_model_name", ""))
-
-    def _on_model_changed(self, index: int):
-        if self.current_model_num != -1:
-            self._save_current_llm_config(self.current_model_num)
-
-        self.current_model_num = index + 1
-        self.config.set("General", "model_select", str(index + 1))
-        self._load_llm_config()
-
-    def _save_current_llm_config(self, model_num=None):
-        if model_num is None:
-            model_num = self.model_select_combo.currentIndex() + 1
-        self.section_map = {
-            1: "Model_1_OpenAI",
-            2: "Model_2_DeepSeek",
-            3: "Model_3_Claude",
-            4: "Model_4_Kimi",
-            5: "Model_5_Gemini",
-            6: "Model_6_Grok",
-            7: "Model_7_Qwen",
-            8: "Model_8_GitHub",
-            9: "Model_9_OpenAI_Compatible",
-            10: "Model_10_Zhipu",
-        }
-        
-        if hasattr(self.config, 'config'):
-            for i in range(7, 11):
-                prefix = f"Model_{i}"
-                for section in self.config.config.sections():
-                    if section.startswith(prefix):
-                        self.section_map[i] = section
-                        break
-        section = self.section_map.get(model_num)
-        if section:
-            self.config.set(section, "api_key", self.api_key_edit.text())
-            self.config.set(section, "base_url", self.base_url_edit.text())
-            self.config.set(section, "model_name", self.model_name_edit.text())
-            self.config.set(
-                section,
-                "routing_enabled",
-                str(self.routing_enabled_check.isChecked()).lower(),
-            )
-            chat_model = self.chat_model_name_edit.text().strip()
-            if chat_model:
-                self.config.set(section, "chat_model_name", chat_model)
-            else:
-                # Remove the key if cleared, so the model falls back to single-model mode
-                try:
-                    self.config.config.remove_option(section, "chat_model_name")
-                except Exception:
-                    pass
-
-    def _save_current_ocr_config(self):
-        self.config.set("OCR", "provider", self.ocr_provider_combo.currentText())
-        self.config.set("OCR", "include_process_list", str(self.ocr_include_process_check.isChecked()).lower())
-        self.config.set("OCR", "sentence_limit", str(self.ocr_sentence_limit_spin.value()))
-        self.config.set("OCR", "baidu_api_key", self.ocr_baidu_api_key_edit.text())
-        self.config.set("OCR", "baidu_secret_key", self.ocr_baidu_secret_key_edit.text())
-        self.config.set("OCR", "tencent_secret_id", self.ocr_tencent_secret_id_edit.text())
-        self.config.set("OCR", "tencent_secret_key", self.ocr_tencent_secret_key_edit.text())
-
-    def _on_ocr_provider_changed(self):
-        self._save_current_ocr_config()
-        self._update_ocr_provider_fields()
+    def _save_llm_config(self):
+        self._remember_llm_fields()
+        for section, values in self._llm_drafts.items():
+            for key, value in values.items():
+                if value != self.config.get(section, key, "false" if key == "routing_enabled" else ""):
+                    self.config.set(section, key, value)
 
     def _update_ocr_provider_fields(self):
         provider = self.ocr_provider_combo.currentText()
@@ -887,7 +1000,18 @@ class SettingsDialog(QDialog):
     def _save_settings(self):
 
         try:
+            if self.llm_mode_combo.currentText() == "local":
+                if not self.base_url_edit.text().strip() or not self.model_name_edit.text().strip():
+                    self.tabs.setCurrentWidget(self.llm_page)
+                    QMessageBox.warning(self, "本地模型", "请填写本地服务地址和模型名称。")
+                    return
 
+            self.config.set("General", "renderer", self.renderer_combo.currentData())
+            self.config.set("Services", "mode", self.service_mode.currentData())
+            self.config.set("SoVITS", "streaming", str(self.stream_voice.isChecked()).lower())
+            self.config.set("Services", "idle_seconds", str(self.idle_seconds.value()))
+            for section, check in self.module_checks.items():
+                self.config.set(section, "enabled", str(check.isChecked()).lower())
             self.config.set("General", "CharacterName", self.character_name_edit.text())
             self.config.set("Custom", "Username", self.username_edit.text())
             self.config.set("General", "use_pack_settings", str(self.use_pack_settings_check.isChecked()).lower())
@@ -925,7 +1049,7 @@ class SettingsDialog(QDialog):
 
             self.config.set("General", "model_select", str(self.model_select_combo.currentIndex() + 1))
             self.config.set("General", "llm_mode", self.llm_mode_combo.currentText())
-            self._save_current_llm_config()
+            self._save_llm_config()
             self.config.set("Prompt", "source", self.prompt_source_combo.currentText())
             self.config.set("Prompt", "file_path", self.prompt_file_edit.text())
 
@@ -981,7 +1105,6 @@ class SettingsDialog(QDialog):
 
             self.config.save()
 
-            QMessageBox.information(self, "Success", "Settings saved successfully!")
             self.accept()
 
         except Exception as e:

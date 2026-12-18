@@ -1,0 +1,425 @@
+{
+  "command_proxy.mcp.py": {
+    "sha256": "75caafcbd40ab7c4aea8993724068144cfdc1de1d3e085143316c09c02eb01ae",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "exec_shell",
+          "description": "Execute a shell command. Usage: 'cmd <command>' or 'powershell <command>'.",
+          "parameters": {
+            "properties": {
+              "raw": {
+                "title": "Raw",
+                "type": "string"
+              },
+              "timeout": {
+                "default": 30,
+                "title": "Timeout",
+                "type": "integer"
+              },
+              "cwd": {
+                "default": "",
+                "title": "Cwd",
+                "type": "string"
+              }
+            },
+            "required": [
+              "raw"
+            ],
+            "title": "exec_shellArguments",
+            "type": "object"
+          }
+        }
+      }
+    ]
+  },
+  "filesystem_tools.mcp.py": {
+    "sha256": "85ebf727b817b5d92e0595995effe0c280b21f46817757d09af51625d477e952",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "list_directory",
+          "description": "List all files and subdirectories in the specified path.",
+          "parameters": {
+            "properties": {
+              "path": {
+                "title": "Path",
+                "type": "string"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "title": "list_directoryArguments",
+            "type": "object"
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "read_file",
+          "description": "Read the content of a file. Supports reading specific line ranges.",
+          "parameters": {
+            "properties": {
+              "path": {
+                "title": "Path",
+                "type": "string"
+              },
+              "start_line": {
+                "default": 1,
+                "title": "Start Line",
+                "type": "integer"
+              },
+              "end_line": {
+                "default": -1,
+                "title": "End Line",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "title": "read_fileArguments",
+            "type": "object"
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "count_lines",
+          "description": "Get the total number of lines in a file.",
+          "parameters": {
+            "properties": {
+              "path": {
+                "title": "Path",
+                "type": "string"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "title": "count_linesArguments",
+            "type": "object"
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "search_files",
+          "description": "Search for files in a directory using a glob pattern (e.g., '*.txt').",
+          "parameters": {
+            "properties": {
+              "directory": {
+                "title": "Directory",
+                "type": "string"
+              },
+              "pattern": {
+                "title": "Pattern",
+                "type": "string"
+              }
+            },
+            "required": [
+              "directory",
+              "pattern"
+            ],
+            "title": "search_filesArguments",
+            "type": "object"
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "edit_lines",
+          "description": "Replace a range of lines in a file with new content.",
+          "parameters": {
+            "properties": {
+              "path": {
+                "title": "Path",
+                "type": "string"
+              },
+              "start_line": {
+                "title": "Start Line",
+                "type": "integer"
+              },
+              "end_line": {
+                "title": "End Line",
+                "type": "integer"
+              },
+              "new_content": {
+                "title": "New Content",
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "start_line",
+              "end_line",
+              "new_content"
+            ],
+            "title": "edit_linesArguments",
+            "type": "object"
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "write_file",
+          "description": "Write content to a file. Overwrites if exists, creates if not.",
+          "parameters": {
+            "properties": {
+              "path": {
+                "title": "Path",
+                "type": "string"
+              },
+              "content": {
+                "title": "Content",
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "content"
+            ],
+            "title": "write_fileArguments",
+            "type": "object"
+          }
+        }
+      }
+    ]
+  },
+  "music_sense.mcp.py": {
+    "sha256": "d283ab8580547f608f78a81248aad0965d284914fd2937392ad885473d6cbf54",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "get_now_playing",
+          "description": "\n    Get information about the currently playing music on this Windows PC.\n    Works with Spotify, 网易云音乐, QQ音乐, and browser-based players (YouTube, Bilibili, etc.).\n    Returns track title, artist, album, source app, and play state.\n    Use this when the user or conversation context suggests music/audio awareness.\n    ",
+          "parameters": {
+            "properties": {},
+            "title": "get_now_playingArguments",
+            "type": "object"
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "control_playback",
+          "description": "\n    Control music playback on the user's PC.\n    Allowed actions: \"pause\", \"play\", \"toggle\" (pause/resume), \"next\" (next track), \"previous\" (previous track).\n    Only use when the user explicitly requests a playback change.\n    ",
+          "parameters": {
+            "properties": {
+              "action": {
+                "title": "Action",
+                "type": "string"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "title": "control_playbackArguments",
+            "type": "object"
+          }
+        }
+      }
+    ]
+  },
+  "random_tools.mcp.py": {
+    "sha256": "f99cef693f693dcdb987126183d63141d6a27d0632f6e19b143511c4ad105a0b",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "get_random_numbers",
+          "description": "Generate a list of random integers within a specified range (inclusive).\n    \n    Args:\n        min_val: The minimum value (inclusive).\n        max_val: The maximum value (inclusive).\n        count: The number of random integers to generate. Defaults to 1.\n    ",
+          "parameters": {
+            "properties": {
+              "min_val": {
+                "title": "Min Val",
+                "type": "integer"
+              },
+              "max_val": {
+                "title": "Max Val",
+                "type": "integer"
+              },
+              "count": {
+                "default": 1,
+                "title": "Count",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "min_val",
+              "max_val"
+            ],
+            "title": "get_random_numbersArguments",
+            "type": "object"
+          }
+        }
+      }
+    ]
+  },
+  "search_tools.mcp.py": {
+    "sha256": "6fcedc08e92f2b68524749aebeb45781437aae2002c0f89f20530795ba8dc775",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "web_search",
+          "description": "Search the web via DuckDuckGo and return summarised results.\n\n    Use this when you need current information (news, scores, events, prices)\n    and do NOT know the exact URL to visit.\n    After finding a relevant result, use fetch_url to read the full page.\n\n    Do NOT use this for general knowledge questions you can answer yourself.\n\n    Args:\n        query: Search query in any language.\n        max_results: Number of results to return (1-10, default 6).\n    ",
+          "parameters": {
+            "properties": {
+              "query": {
+                "title": "Query",
+                "type": "string"
+              },
+              "max_results": {
+                "default": 6,
+                "title": "Max Results",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "title": "web_searchArguments",
+            "type": "object"
+          }
+        }
+      }
+    ]
+  },
+  "time_tools.mcp.json": {
+    "sha256": "d83e6351d421d59f5b8705e9d0a8b8cc25185f6111fb200e7cdb2164263b8bed",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "get_current_time",
+          "description": "Get current time in a specific timezones",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "timezone": {
+                "type": "string",
+                "description": "IANA timezone name (e.g., 'America/New_York', 'Europe/London'). Use 'Asia/Shanghai' as local timezone if no timezone provided by the user."
+              }
+            },
+            "required": [
+              "timezone"
+            ]
+          }
+        }
+      },
+      {
+        "type": "function",
+        "function": {
+          "name": "convert_time",
+          "description": "Convert time between timezones",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "source_timezone": {
+                "type": "string",
+                "description": "Source IANA timezone name (e.g., 'America/New_York', 'Europe/London'). Use 'Asia/Shanghai' as local timezone if no source timezone provided by the user."
+              },
+              "time": {
+                "type": "string",
+                "description": "Time to convert in 24-hour format (HH:MM)"
+              },
+              "target_timezone": {
+                "type": "string",
+                "description": "Target IANA timezone name (e.g., 'Asia/Tokyo', 'America/San_Francisco'). Use 'Asia/Shanghai' as local timezone if no target timezone provided by the user."
+              }
+            },
+            "required": [
+              "source_timezone",
+              "time",
+              "target_timezone"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "timer_inbox.mcp.py": {
+    "sha256": "f08e3b84487c60b2dbcb849119f118ffa7dda5b2b393b47a92b1dcb3e5e36bce",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "schedule_timer_event",
+          "description": "LLM Instruction: Use this tool ONLY when you need to schedule a future event or reminder.\n    \n    This tool writes a task to the inbox, which the main program polls and triggers after the specified delay.\n    \n    Args:\n        emotion: The emotion tag. MUST be chosen from the allowed list in your system prompt (e.g., <E:smile>, <E:serious>, etc.).\n        text_display: The text to display on the UI when triggered. MUST be in the user's current language.\n        text_tts: The text for speech synthesis. MUST be in the character's spoken language (e.g., Japanese) and consistent with the persona.\n        time: The delay in seconds from now (relative time) before the event triggers.\n    ",
+          "parameters": {
+            "properties": {
+              "emotion": {
+                "default": "<E:smile>",
+                "title": "Emotion",
+                "type": "string"
+              },
+              "text_display": {
+                "default": "",
+                "title": "Text Display",
+                "type": "string"
+              },
+              "text_tts": {
+                "default": "",
+                "title": "Text Tts",
+                "type": "string"
+              },
+              "time": {
+                "default": 0.0,
+                "title": "Time",
+                "type": "number"
+              }
+            },
+            "title": "schedule_timer_eventArguments",
+            "type": "object"
+          }
+        }
+      }
+    ]
+  },
+  "web_tools.mcp.py": {
+    "sha256": "fe075c2fab0609e1e722d8de9102e064cd6412c60911d8fb70ab08028100abf7",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "fetch_url",
+          "description": "Fetch the content of a URL and return clean readable text (HTML stripped).\n\n    Use this to retrieve web page content, news articles, prices, or any\n    publicly accessible URL that does not require login or CAPTCHA.\n\n    Args:\n        url: The full URL to fetch (must start with http:// or https://).\n        timeout: Request timeout in seconds (default 15).\n        max_chars: Maximum characters to return (default 4000, max 8000).\n    ",
+          "parameters": {
+            "properties": {
+              "url": {
+                "title": "Url",
+                "type": "string"
+              },
+              "timeout": {
+                "default": 15,
+                "title": "Timeout",
+                "type": "integer"
+              },
+              "max_chars": {
+                "default": 4000,
+                "title": "Max Chars",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "url"
+            ],
+            "title": "fetch_urlArguments",
+            "type": "object"
+          }
+        }
+      }
+    ]
+  }
+}

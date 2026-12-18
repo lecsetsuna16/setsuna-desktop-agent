@@ -21,6 +21,7 @@ TRANSLATIONS = {
     "idle_recovery": {"label": "闲置结束(恢复)", "fields": ["sec"]},
     "process_active": {"label": "进程在前台", "fields": ["pnames"]},
     "process_background": {"label": "进程在运行", "fields": ["pnames", "only_new"]},
+    "keyword_match": {"label": "桌面聊天关键词", "fields": ["keywords"]},
     "clip_match": {"label": "剪贴板内容匹配", "fields": ["keywords"]},
     "url_match": {"label": "浏览器URL匹配", "fields": ["keywords"]},
     "title_match": {"label": "窗口标题匹配", "fields": ["keywords"]},

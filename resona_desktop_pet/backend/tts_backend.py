@@ -1,5 +1,7 @@
 import json
 import os
+import struct
+import time
 import asyncio
 import aiohttp
 import traceback
@@ -14,6 +16,31 @@ class TTSResult:
     audio_path: Optional[str] = None
     error: Optional[str] = None
     duration: float = 0.0
+    streamed: bool = False
+
+
+async def read_pcm(content, deliver):
+    """api_v2 sends an empty 44-byte WAV header followed by unframed PCM16."""
+    header = await content.readexactly(44)
+    fmt, channels, rate, _, align, bits = struct.unpack_from("<HHIIHH", header, 20)
+    if (header[:4] != b"RIFF" or header[8:16] != b"WAVEfmt " or header[36:40] != b"data"
+            or (fmt, channels, align, bits) != (1, 1, 2, 16) or not 8000 <= rate <= 96000):
+        raise ValueError("Unsupported streaming WAV format")
+    total = 0
+    carry = b""
+    async for chunk in content.iter_chunked(8192):
+        block = carry + chunk
+        usable = len(block) & ~1
+        carry = block[usable:]
+        if usable:
+            deliver(rate, block[:usable])
+            total += usable
+    size = struct.unpack_from("<I", header, 40)[0]
+    if carry or not total or size not in (0, 0xffffffff, total):
+        raise ValueError("Incomplete streaming WAV data")
+    return total / (2 * rate)
+
+
 def log(message):
     timestamp = datetime.now().strftime("%H:%M:%S.%f")[:-3]
     print(f"[{timestamp}] {message}")
@@ -103,7 +130,7 @@ Parameters: {json.dumps({**payload, "text": loggable(payload.get("text", ""))}, 
                 async with session.get(self.api_url) as response:
                     return response.status in [200, 404, 405]
         except: return False
-    async def synthesize(self, text: str, emotion: str = "<E:smile>", language: Optional[str] = None, pack_id: Optional[str] = None) -> TTSResult:
+    async def synthesize(self, text: str, emotion: str = "<E:smile>", language: Optional[str] = None, pack_id: Optional[str] = None, *, on_pcm=None) -> TTSResult:
         if not self.config.sovits_enabled: return TTSResult(error="TTS is disabled")
         text = text.replace("\u30fb", " ")
         # Sanitize GBK-incompatible Unicode characters that SoVITS chokes on
@@ -129,17 +156,12 @@ Parameters: {json.dumps({**payload, "text": loggable(payload.get("text", ""))}, 
             ref_lang = language if language else self.config.tts_language
             prompt_lang = emotion_config.get("ref_lang", "ja")
             
-            pack_model_dir = self.config.pack_manager.get_path("models", "sovits", pack_id=pack_id)
-            gpt_path = None
-            sovits_path = None
-            if pack_model_dir and pack_model_dir.exists():
-                ckpt_files = list(pack_model_dir.glob("*.ckpt"))
-                pth_files = list(pack_model_dir.glob("*.pth"))
-                if ckpt_files and pth_files:
-                    gpt_path = str(sorted(ckpt_files)[0].absolute().as_posix())
-                    sovits_path = str(sorted(pth_files)[0].absolute().as_posix())
-                    log(f"[TTS] Dynamic model switch detected: {pack_model_dir.name}")
-
+            from .sovits_manager import voice_weights
+            pm = self.config.pack_manager
+            active = pack_id or pm.active_pack_id
+            pack_dir = pm.packs_dir / pm.id_map.get(active, active)
+            gpt, sovits = voice_weights(pack_dir, self.project_root / "models/sovits")
+            gpt_path, sovits_path = gpt.absolute().as_posix(), sovits.absolute().as_posix()
             log(f"[TTS] Using reference audio: {ref_wav_path} with language: {ref_lang} (Prompt: {prompt_lang})")
             output_path = os.path.join(self._temp_dir, f"output_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.wav")
             prompt_text = emotion_config.get("ref_text", "")
@@ -153,6 +175,7 @@ Parameters: {json.dumps({**payload, "text": loggable(payload.get("text", ""))}, 
                 "top_k": int(self.config.sovits_top_k), "top_p": float(self.config.sovits_top_p),
                 "temperature": float(self.config.sovits_temperature), "speed_factor": float(self.config.sovits_speed),
                 "media_type": "wav", "streaming_mode": False,
+                "parallel_infer": True, "split_bucket": True,
                 "text_split_method": self.config.sovits_text_split_method,
                 "fragment_interval": float(self.config.sovits_fragment_interval),
                 "repetition_penalty": 1.35
@@ -164,6 +187,34 @@ Parameters: {json.dumps({**payload, "text": loggable(payload.get("text", ""))}, 
                 payload["sovits_method"] = "set_sovits_weights"
                 payload["sovits_path"] = sovits_path
 
+            if on_pcm is not None:
+                started = time.monotonic()
+                delivered = False
+
+                def deliver(rate, data):
+                    nonlocal delivered
+                    if not delivered:
+                        log(f"[TTS] First PCM after {time.monotonic() - started:.3f}s at {rate}Hz")
+                    delivered = True
+                    on_pcm(rate, data)
+
+                # v2 mode 2 uses semantic boundaries and returns PCM during
+                # generation. Never retry after delivering any audio.
+                stream = dict(payload, streaming_mode=2, parallel_infer=False, split_bucket=False)
+                try:
+                    async with aiohttp.ClientSession(timeout=self.timeout) as session:
+                        async with session.post(f"{self.api_url}/tts", json=stream) as response:
+                            response.raise_for_status()
+                            duration = await read_pcm(response.content, deliver)
+                    log(f"[TTS] Stream complete in {time.monotonic() - started:.3f}s, audio {duration:.2f}s")
+                    return TTSResult(duration=duration, streamed=True)
+                except (aiohttp.ClientError, asyncio.IncompleteReadError, ValueError, asyncio.TimeoutError) as exc:
+                    if delivered:
+                        log(f"[TTS] Stream interrupted after first PCM: {type(exc).__name__}")
+                        return TTSResult(error="语音流中断", streamed=True)
+                    if isinstance(exc, asyncio.TimeoutError):
+                        return TTSResult(error="语音流超时")
+                    log(f"[TTS] No usable stream ({type(exc).__name__}), retrying as a complete file")
             self._log_sovits_params(payload)
             log(f"[TTS] Sending request to {self.api_url}/tts")
             async with aiohttp.ClientSession(timeout=self.timeout) as session:
@@ -188,7 +239,7 @@ Parameters: {json.dumps({**payload, "text": loggable(payload.get("text", ""))}, 
                                 # 优先用项目本地 ffmpeg，找不到再用系统 PATH
                                 ffmpeg_local = self.project_root / "ffmpeg" / "bin" / "ffmpeg.exe"
                                 ffmpeg_cmd = str(ffmpeg_local) if ffmpeg_local.exists() else "ffmpeg"
-                                result = subprocess.run([
+                                result = await asyncio.to_thread(subprocess.run, [
                                     ffmpeg_cmd, "-y", "-i", output_path,
                                     "-ar", str(TARGET_SR),
                                     "-ac", "1",
@@ -219,8 +270,7 @@ Parameters: {json.dumps({**payload, "text": loggable(payload.get("text", ""))}, 
         if ref_wav_path.exists():
             return TTSResult(audio_path=str(ref_wav_path))
         return TTSResult(error="No fallback")
-    def cleanup(self) -> None:
-        import shutil
-        if os.path.exists(self._temp_dir): shutil.rmtree(self._temp_dir, ignore_errors=True)
-    def __del__(self):
-        self.cleanup()
+    def cleanup(self):
+        # The application owns TEMP (including timers and files still being played).
+        # Dropping a speech backend must never remove that directory.
+        self.emotions_cache.clear()

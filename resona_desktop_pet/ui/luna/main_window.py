@@ -59,13 +59,16 @@ class MainWindow(QWidget):
         self.setObjectName("MainRoot")
         self.character = CharacterView(self)
         self.io = IOOverlay(self)
-        self.io.bind_music(self.character.local_music)
+        self._mouse_gaze = self._presence = None
+        self.character.renderer_changed.connect(self._sync_renderer)
         # Idle fade hides dialogue; keep its reserved space so the character
         # stays anchored instead of jumping when the text reappears.
         dialogue_policy = self.io.sizePolicy()
         dialogue_policy.setRetainSizeWhenHidden(True)
         self.io.setSizePolicy(dialogue_policy)
         self.io.set_names(self.config.username, self.config.character_name)
+        self.io.vision_state = lambda: self.config.screen_vision_on and self.config.model_supports_vision
+        self.io.refresh_vision_hint()
         self.io.raise_()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -152,8 +155,6 @@ class MainWindow(QWidget):
         self.character.setAcceptDrops(True)
         self.io.setAcceptDrops(True)
 
-        from resona_desktop_pet.live2d.mouse_gaze import MouseGazeController
-        self._mouse_gaze = MouseGazeController(self)
 
     class DialogueAdapter:
         def __init__(self, window):
@@ -356,6 +357,7 @@ class MainWindow(QWidget):
             self.finish_processing()
 
     def finish_processing(self):
+        last_expression = self.character.current_emotion.split("|")[0].replace("<E:", "").rstrip(">")
         self.character.cancel_reply()
         self.character.set_live2d_activity("idle")
         self.is_processing = False
@@ -367,6 +369,8 @@ class MainWindow(QWidget):
         self.thinking_switch_timer.stop()
         self.text_display_timer.stop()
         self.set_emotion("<E:smile>")
+        if last_expression == "worry" and self.character._live2d is not None:
+            self.character._live2d.send("reply_rest", {"expression": last_expression})
         self.idle_sprite_timer.start()
         self.schedule_idle_fade()
         
@@ -381,6 +385,43 @@ class MainWindow(QWidget):
     def reset_to_default(self):
         self.finish_processing()
         
+    def _sync_renderer(self):
+        # A switch between two animated models can change every combo box.
+        if hasattr(self, "_live2d_controls"):
+            self._live2d_controls.close()
+            self._live2d_controls.deleteLater()
+            del self._live2d_controls
+        from .character_view import InactiveMusic
+        music = self.character.local_music
+        # Expose only immutable names to the backend, never a Qt object.
+        self.config.live2d_expressions = (self.character._live2d.expressions
+                                          if self.character.live2d_enabled else ())
+        if self.character.live2d_enabled:
+            if self._mouse_gaze is None:
+                from ...live2d.mouse_gaze import MouseGazeController
+                from ...live2d.presence import PresenceController
+                self._mouse_gaze = MouseGazeController(self)
+                self._presence = PresenceController(self)
+            if isinstance(music, InactiveMusic):
+                from ...live2d.local_music import LocalMusic
+                self.character.local_music = LocalMusic(self.character)
+                self.io.bind_music(self.character.local_music)
+                music.deleteLater()
+        else:
+            for helper in (self._mouse_gaze, self._presence):
+                if helper is not None:
+                    helper.timer.stop()
+                    helper.deleteLater()
+            self._mouse_gaze = self._presence = None
+            if not isinstance(music, InactiveMusic):
+                if music.cover:
+                    music.cover.shutdown()
+                self.io.exit_music()
+                self.io.music_panel.deleteLater()
+                self.io.music_panel = None
+                music.deleteLater()
+                self.character.local_music = InactiveMusic(self.character)
+
     def _default_live2d_scale(self):
         settings = self.config.pack_manager.get_info("character", {}).get("live2d", {})
         try:
@@ -497,11 +538,14 @@ class MainWindow(QWidget):
         try:
             pack_id = getattr(self.config.pack_manager, "active_pack_id", "")
             print(f"[UI] Starting refresh_from_config... pack={pack_id} outfit={self.config.default_outfit}")
-            self.character.setup(self.project_root, self.config.default_outfit)
-            self.character.set_emotion("<E:smile>", deterministic=True)
+            changed = self.character.applied_appearance != self.character.appearance_key(self.config)
+            if changed:
+                self.character.setup(self.project_root, self.config.default_outfit)
+                self.character.set_emotion("<E:smile>", deterministic=True)
             
             self.io.set_names(self.config.username, self.config.character_name)
-            
+            self.io.refresh_vision_hint()  # saving settings may have replaced the menu switch
+
             self.load_thinking_texts()
             self.load_listening_texts()
             
@@ -517,7 +561,7 @@ class MainWindow(QWidget):
             
             img_rect = self.character.image_rect()
             if self.character._live2d is not None:
-                self.apply_scale(self._default_live2d_scale())
+                self.apply_scale(self._default_live2d_scale() if changed else self.ui_scale)
             elif img_rect.width() > 0 and img_rect.height() > 0:
                 target_w = self.config.sprite_width
                 target_h = self.config.sprite_height
@@ -807,8 +851,14 @@ class MainWindow(QWidget):
         menu = QMenu(self)
         menu.addAction("Replay Last Response", self.replay_requested.emit)
         self.populate_interaction_menu(menu.addMenu("互动"))
+        can_see = self.config.model_supports_vision
+        vision = menu.addAction("看屏幕（支持识图时随消息附截图）" if can_see else "看屏幕（当前模型看不了图）")
+        vision.setCheckable(True)
+        vision.setChecked(self.config.screen_vision_on)
+        vision.setEnabled(can_see or self.config.screen_vision_on)
+        vision.toggled.connect(self.set_screen_vision)
         menu.addSeparator()
-        settings_action = menu.addAction("Settings", self.settings_requested.emit)
+        settings_action = menu.addAction("中控面板 · Settings", self.settings_requested.emit)
         menu.setStyleSheet("""
             QMenu {
                 background-color: rgba(40, 40, 40, 230);
@@ -832,11 +882,13 @@ class MainWindow(QWidget):
         """ )
         if self.character.live2d_enabled:
             menu.addAction("歌曲播放器", self.show_music_player)
+            if self.character.local_music.cover is not None:
+                self.populate_cover_menu(menu.addMenu("雪菜翻唱"))
             menu.addAction("Live2D 功能测试", self.show_live2d_controls)
             from resona_desktop_pet.live2d.mouse_gaze import HINT
             menu.addAction(HINT).setEnabled(False)
         outfit_menu = menu.addMenu("Change Outfit")
-        outfit_menu.setEnabled(not self.character.live2d_enabled)
+        outfit_menu.setEnabled(self.character._live2d is None)
         self.populate_outfit_menu(outfit_menu)
         pack_menu = menu.addMenu("Change Character Pack")
         self.populate_pack_menu(pack_menu)
@@ -851,13 +903,89 @@ class MainWindow(QWidget):
         menu.addAction("Close", self.close)
         menu.exec(QCursor.pos())
 
+    def populate_cover_menu(self, menu):
+        from PySide6.QtWidgets import QFileDialog, QMessageBox, QProgressDialog
+        from resona_desktop_pet.live2d.playlist import EXTENSIONS
+        music = self.character.local_music
+        job = music.cover
+
+        def choose():
+            formats = " ".join("*" + ext for ext in sorted(EXTENSIONS))
+            path, _ = QFileDialog.getOpenFileName(self, "选择带主唱的本地原曲",
+                                                  str(Path.home() / "Music"), f"音频 ({formats})")
+            if path:
+                try:
+                    state = music.start_cover(path)
+                except Exception as exc:
+                    QMessageBox.warning(self, "无法开始翻唱", str(exc))
+                    return
+                if state["status"] != "running":
+                    return
+                progress = QProgressDialog(state["stage"], "取消翻唱", 0, 100, self)
+                progress.setWindowTitle("雪菜翻唱 · " + Path(path).stem)
+                progress.setMinimumWidth(340)
+                progress.setAutoClose(False)
+                progress.setAutoReset(False)
+                progress.canceled.connect(lambda: job.cancel() if job.process else None)
+
+                def refresh_progress():
+                    current = job.status
+                    if job.process:
+                        progress.setLabelText(current["stage"] + " · 可继续聊天")
+                        progress.setValue(current["progress"])
+                        return
+                    job.changed.disconnect(refresh_progress)
+                    progress.hide()
+                    progress.deleteLater()
+                    if current["status"] == "error":
+                        QMessageBox.warning(self, "翻唱失败", current["error"])
+
+                job.changed.connect(refresh_progress)
+                refresh_progress()
+                progress.show()
+
+        select = menu.addAction("选择原曲并翻唱…", choose)
+        info = menu.addAction("")
+        info.setEnabled(False)
+        cancel = menu.addAction("取消翻唱", lambda: job.cancel())
+
+        def update():
+            state = job.status
+            running = job.process is not None
+            select.setEnabled(not running)
+            cancel.setVisible(running)
+            if running:
+                text = f"{state['progress']}%  {state['stage']} · {state['song']}"
+            elif state.get("path"):
+                text = "已入库 · " + Path(state["path"]).name
+            else:
+                text = state.get("error", "CPU 后台制作，完成后空闲时播放")
+            info.setText(text[:65].replace("&", "&&"))
+
+        update()
+        menu.aboutToShow.connect(update)
+
+    def set_screen_vision(self, on: bool):
+        """Menu switch for attaching a screenshot to each message. Lasts until restart; config.cfg is not touched."""
+        self.config.screen_vision_override = on
+        self.io.refresh_vision_hint()
+
     def populate_interaction_menu(self, menu: QMenu):
+        from resona_desktop_pet.live2d.protocol import available_sing_commands
+
         sing = menu.addAction("唱歌动作")
         sing.setEnabled(self.character.live2d_enabled)
         sing.triggered.connect(lambda: self.character.request_live2d("sing", {"command": "start", "duration_seconds": 16}))
         stop = menu.addAction("停止唱歌")
         stop.setEnabled(self.character.live2d_enabled)
         stop.triggered.connect(lambda: self.character.request_live2d("sing", {"command": "stop"}))
+        commands = available_sing_commands(self.config)
+        for name, label in (("solo_line", "单手独唱"), ("thanks", "持麦致意")):
+            if name in commands:
+                action = menu.addAction(label)
+                action.setEnabled(self.character.live2d_enabled)
+                action.triggered.connect(lambda checked=False, command=name:
+                                         self.character.request_live2d("sing", {"command": command}))
         
     def populate_outfit_menu(self, menu: QMenu):
         outfits = self.character.get_available_outfits()

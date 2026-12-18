@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt, QRect, Signal, QEvent, QObject, QTimer
 from PySide6.QtGui import QPainter, QColor, QFont, QKeyEvent, QResizeEvent, QPaintEvent, QFontDatabase
 from PySide6.QtWidgets import QWidget, QTextEdit, QLabel, QFrame
-from typing import Optional
+from typing import Callable, Optional
 import os
 from pathlib import Path
 
@@ -29,6 +29,7 @@ class IOOverlay(QWidget):
         self.user_name = "User"
         self.char_name = "Resona"
         self.busy_header: Optional[str] = None
+        self.vision_state: Optional[Callable[[], bool]] = None  # set by the main window
         self.music_panel = None
         self.music_view = False
         self._music_requested = False
@@ -140,7 +141,12 @@ class IOOverlay(QWidget):
         self.user_name = user_name
         self.char_name = char_name
         self.update_header_text()
-        
+
+    def refresh_vision_hint(self):
+        """Remind the user that a vision-capable route can receive a screenshot."""
+        on = bool(self.vision_state and self.vision_state())
+        self.edit.setPlaceholderText("已开启看屏幕 · 支持识图时附截图" if on else "Type and press Enter...")
+
     def update_header_text(self):
 
         if self.busy_header:
@@ -182,6 +188,7 @@ class IOOverlay(QWidget):
         self.edit.setEnabled(True)
         self.edit.setVisible(True)
         self.edit.clear()
+        self.refresh_vision_hint()
         if self.music_view:
             self.show_music()
         else:

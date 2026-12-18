@@ -104,11 +104,11 @@ class STTBackend:
             return False
         try:
             import sherpa_onnx
-            model_file, tokens_file = None, None
-            for f in model_dir.iterdir():
-                if f.name.endswith(".onnx"): model_file = f
-                elif f.name == "tokens.txt": tokens_file = f
-            if not model_file or not tokens_file: 
+            # Loading both bundled variants is unnecessary. Always prefer INT8.
+            model_file = next(iter(sorted(model_dir.glob("*.onnx"),
+                                          key=lambda p: ("int8" not in p.name, p.name))), None)
+            tokens_file = model_dir / "tokens.txt"
+            if not model_file or not tokens_file.is_file():
                 log(f"CRITICAL: Missing files in {model_dir}. Need .onnx and tokens.txt")
                 return False
             log(f"Loading SenseVoice model: {model_file.name} (Lang: {current_lang or 'auto'})")
@@ -144,7 +144,7 @@ class STTBackend:
         try:
             import keyboard
             log(f"Registering STT hotkey: {self.config.stt_hotkey}")
-            keyboard.add_hotkey(self.config.stt_hotkey, callback)
+            self._remove_hotkey = keyboard.add_hotkey(self.config.stt_hotkey, callback)
             self._hotkey_registered = True
             log("STT hotkey registered successfully.")
             return True
@@ -156,7 +156,7 @@ class STTBackend:
         if not self._hotkey_registered: return
         try:
             import keyboard
-            keyboard.unhook_all()
+            keyboard.remove_hotkey(self._remove_hotkey)
             self._hotkey_registered = False
         except Exception: pass
 
@@ -313,4 +313,16 @@ class STTBackend:
 
     def stop_recording(self) -> None: self._is_recording = False
     def is_recording(self) -> bool: return self._is_recording
-    def cleanup(self) -> None: self.stop_recording(); self.unregister_hotkey()
+    def unload(self):
+        if self._is_recording or (self._record_thread and self._record_thread.is_alive()):
+            return False
+        self._recognizer = None
+        self._audio_data = []
+        self._model_loaded = False
+        self._loaded_language = None
+        return True
+
+    def cleanup(self):
+        self.stop_recording()
+        self.unregister_hotkey()
+        self.unload()

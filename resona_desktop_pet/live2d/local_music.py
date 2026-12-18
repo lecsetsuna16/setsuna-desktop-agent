@@ -1,5 +1,6 @@
 """Shared local music transport for the desktop player and LLM tools."""
 import logging
+from concurrent.futures import Future
 from pathlib import Path
 from PySide6.QtCore import QObject, QTimer, QUrl, Signal, QFileSystemWatcher
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
@@ -9,11 +10,14 @@ def validate_music(args):
     if not isinstance(args, dict) or set(args) - {'command', 'path', 'query', 'mode', 'offset', 'pack_id'}:
         raise ValueError('Unknown local music arguments')
     command = args.get('command')
-    if command not in {'list', 'play', 'pause', 'resume', 'stop', 'status', 'next', 'previous', 'set_mode'}:
+    if command not in {'list', 'play', 'pause', 'resume', 'stop', 'status', 'next', 'previous', 'set_mode',
+                       'cover', 'cover_status', 'cover_cancel'}:
         raise ValueError('Unknown local music command')
     for key in ('path', 'query'):
         if key in args and not isinstance(args[key], str): raise ValueError(key + ' must be text')
     if args.get('path') and command != 'play': raise ValueError('path is only used by play')
+    if command == 'cover' and not args.get('query', '').strip():
+        raise ValueError('翻唱需要原曲歌名')
     if command == 'set_mode' and args.get('mode') not in MODES:
         raise ValueError('mode must be sequence/list_loop/single_loop/shuffle')
     if 'offset' in args and (type(args['offset']) is not int or args['offset'] < 0):
@@ -29,6 +33,12 @@ class LocalMusic(QObject):
         super().__init__(character)
         self.character = character
         self.playlist = Playlist(library)
+        self.cover = None
+        if (Path(__file__).parent.parent / "cover/controller.py").is_file():
+            from ..cover.controller import CoverJob
+            self.cover = CoverJob(self, self.playlist.library)
+            self.cover.ready.connect(self._cover_ready)
+        self._cover_generation = None
         self.player = QMediaPlayer(self)
         self.output = QAudioOutput(self)
         self.volume = .8
@@ -46,6 +56,7 @@ class LocalMusic(QObject):
         self._future = None
         self._loading = False
         self._generation = 0
+        self._animation_playing = False
         self.trigger_suppressed = False
         self._load_timer = QTimer(self)
         self._load_timer.setSingleShot(True)
@@ -98,36 +109,49 @@ class LocalMusic(QObject):
         future, self._future = self._future, None
         if future is not None and not future.done(): future.set_result(result)
 
-    def _animate(self, playing):
+    def _animate(self, playing, *, finished=None):
+        self._animation_playing = playing
         canvas = self.character._live2d
-        if canvas is not None: canvas.send('music_state', {'playing': playing})
+        if canvas is not None:
+            payload = {'playing': playing}
+            if finished is not None:
+                payload['finished'] = finished
+            canvas.send('music_state', payload)
 
     def _state_changed(self, state):
         playing = state == QMediaPlayer.PlaybackState.PlayingState
-        self._animate(playing)
         if playing:
+            self._animate(True)
             self._loading = False
             self._load_timer.stop()
             self.last_error = ''
             self._resolve(self.status())
+        elif state == QMediaPlayer.PlaybackState.PausedState:
+            self._animate(False)
         self.changed.emit()
 
     def _media_status(self, status):
         if status == QMediaPlayer.MediaStatus.EndOfMedia:
             generation = self._generation
-            self._animate(False)
             QTimer.singleShot(0, lambda: self._advance_after_end(generation))
 
     def _advance_after_end(self, generation):
-        if generation != self._generation: return
+        if generation != self._generation or not self._animation_playing: return
         self.refresh()
         if generation != self._generation: return
         logging.info("Local music ended: %s (mode=%s)", self.path, self.playlist.mode)
-        path = self.playlist.next(automatic=True)
-        if path: self._play(path)
-        else:
-            self.trigger_suppressed = False
-            self.changed.emit()
+        try:
+            # Qt's StoppedState can precede EndOfMedia. Choose the successor before announcing EOF.
+            path = self.playlist.next(automatic=True)
+            if path:
+                self._play(path)
+                return
+        except (ValueError, OSError) as exc:
+            self._error(None, str(exc))
+            return
+        self._animate(False, finished=True)
+        self.trigger_suppressed = False
+        self.changed.emit()
 
     def _error(self, error, message):
         logging.warning("Local music error: %s: %s", self.path, message)
@@ -153,7 +177,8 @@ class LocalMusic(QObject):
         self._loading = False
         self._load_timer.stop()
         self.player.stop()
-        self._animate(False)
+        if not preserve_session or self._animation_playing:
+            self._animate(False, finished=False if preserve_session else None)
         self._resolve({'ok': False, 'error': 'Playback cancelled'})
         self.changed.emit()
 
@@ -191,12 +216,34 @@ class LocalMusic(QObject):
     def seek(self, position):
         if self.player.isSeekable(): self.player.setPosition(max(0, min(int(position), self.player.duration())))
 
+    def start_cover(self, path):
+        if self.cover.process is not None:
+            raise ValueError('已有翻唱任务')
+        self._cover_generation = self._generation
+        return self.cover.start(path)
+
+    def _cover_ready(self, path):
+        self.refresh()
+        # A later play, pause or stop wins over the original autoplay request.
+        if (self._cover_generation == self._generation and not self.has_track
+                and self.character._live2d is not None):
+            self.dispatch({'command': 'play', 'path': str(path)}, Future())
+
     def dispatch(self, payload, future, defer_for_reply=True):
         try:
             args = validate_music(payload)
             command = args['command']
             if command in ('list', 'play', 'next', 'previous'): self.refresh()
-            if command == 'list':
+            if command.startswith("cover") and self.cover is None:
+                raise ValueError("未安装翻唱扩展")
+            if command == 'cover':
+                from ..cover.controller import find_song
+                result = self.start_cover(find_song(args['query'], Path.home() / 'Music'))
+            elif command == 'cover_status':
+                result = self.cover.status.copy()
+            elif command == 'cover_cancel':
+                result = self.cover.cancel()
+            elif command == 'list':
                 query = args.get('query', '').casefold()
                 tracks = [p for p in self.playlist.tracks if query in p.name.casefold()]
                 offset = args.get('offset', 0)
@@ -213,7 +260,9 @@ class LocalMusic(QObject):
                 self.playback_requested.emit()
                 self.character._reply_action = None
                 if defer_for_reply and (self.character._reply_waiting or getattr(self.character.parent(), 'is_speaking', False)):
-                    self.stop()
+                    # Keep a curtain call running; pending already holds back idle triggers.
+                    self.stop(preserve_session=True)
+                    self.trigger_suppressed = False
                     self.last_error = ''
                     self.pending = self.playlist.select(path)
                     result = self.status()

@@ -1,4 +1,4 @@
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/id/cubismid.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/id/cubismid.ts
 var CubismId = class _CubismId {
   /**
    * 内部で使用するCubismIdクラス生成メソッド
@@ -58,7 +58,7 @@ var Live2DCubismFramework;
   Live2DCubismFramework36.CubismId = CubismId;
 })(Live2DCubismFramework || (Live2DCubismFramework = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/id/cubismidmanager.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/id/cubismidmanager.ts
 var CubismIdManager = class {
   /**
    * コンストラクタ
@@ -145,7 +145,7 @@ var Live2DCubismFramework2;
   Live2DCubismFramework36.CubismIdManager = CubismIdManager;
 })(Live2DCubismFramework2 || (Live2DCubismFramework2 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/math/cubismvector2.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/math/cubismvector2.ts
 var CubismVector2 = class _CubismVector2 {
   /**
    * コンストラクタ
@@ -288,7 +288,7 @@ var Live2DCubismFramework3;
   Live2DCubismFramework36.CubismVector2 = CubismVector2;
 })(Live2DCubismFramework3 || (Live2DCubismFramework3 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/math/cubismmath.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/math/cubismmath.ts
 var CubismMath = class _CubismMath {
   static {
     this.Epsilon = 1e-5;
@@ -516,8 +516,8 @@ var CubismMath = class _CubismMath {
     const q = (2 * ba * ba * ba - 9 * ba * ca + 27 * da) / 27;
     const q2 = q / 2;
     const discriminant = q2 * q2 + p3 * p3 * p3;
-    const center = 0.5;
-    const threshold = center + 0.01;
+    const center2 = 0.5;
+    const threshold = center2 + 0.01;
     if (discriminant < 0) {
       const mp3 = -p / 3;
       const mp33 = mp3 * mp3 * mp3;
@@ -528,11 +528,11 @@ var CubismMath = class _CubismMath {
       const crtr = this.cbrt(r);
       const t1 = 2 * crtr;
       const root12 = t1 * this.cos(phi / 3) - ba / 3;
-      if (this.abs(root12 - center) < threshold) {
+      if (this.abs(root12 - center2) < threshold) {
         return this.range(root12, 0, 1);
       }
       const root2 = t1 * this.cos((phi + 2 * Math.PI) / 3) - ba / 3;
-      if (this.abs(root2 - center) < threshold) {
+      if (this.abs(root2 - center2) < threshold) {
         return this.range(root2, 0, 1);
       }
       const root3 = t1 * this.cos((phi + 4 * Math.PI) / 3) - ba / 3;
@@ -546,7 +546,7 @@ var CubismMath = class _CubismMath {
         u12 = -this.cbrt(q2);
       }
       const root12 = 2 * u12 - ba / 3;
-      if (this.abs(root12 - center) < threshold) {
+      if (this.abs(root12 - center2) < threshold) {
         return this.range(root12, 0, 1);
       }
       const root2 = -u12 - ba / 3;
@@ -589,7 +589,7 @@ var Live2DCubismFramework4;
   Live2DCubismFramework36.CubismMath = CubismMath;
 })(Live2DCubismFramework4 || (Live2DCubismFramework4 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/math/cubismmatrix44.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/math/cubismmatrix44.ts
 var CubismMatrix44 = class _CubismMatrix44 {
   /**
    * コンストラクタ
@@ -916,7 +916,7 @@ var Live2DCubismFramework5;
   Live2DCubismFramework36.CubismMatrix44 = CubismMatrix44;
 })(Live2DCubismFramework5 || (Live2DCubismFramework5 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/type/csmrectf.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/type/csmrectf.ts
 var csmRect = class {
   /**
    * コンストラクタ
@@ -983,7 +983,7 @@ var Live2DCubismFramework6;
   Live2DCubismFramework36.csmRect = csmRect;
 })(Live2DCubismFramework6 || (Live2DCubismFramework6 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/cubismframeworkconfig.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/cubismframeworkconfig.ts
 var CSM_LOG_LEVEL_VERBOSE = 0;
 var CSM_LOG_LEVEL_DEBUG = 1;
 var CSM_LOG_LEVEL_INFO = 2;
@@ -991,7 +991,7 @@ var CSM_LOG_LEVEL_WARNING = 3;
 var CSM_LOG_LEVEL_ERROR = 4;
 var CSM_LOG_LEVEL = CSM_LOG_LEVEL_VERBOSE;
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/utils/cubismdebug.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/utils/cubismdebug.ts
 var CubismLogPrint = (level, fmt, args) => {
   CubismDebug.print(level, "[CSM]" + fmt, args);
 };
@@ -1104,7 +1104,7 @@ var Live2DCubismFramework7;
   Live2DCubismFramework36.CubismDebug = CubismDebug;
 })(Live2DCubismFramework7 || (Live2DCubismFramework7 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismrenderer.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismrenderer.ts
 var CubismRenderer = class {
   /**
    * レンダラのインスタンスを生成して取得する
@@ -1380,7 +1380,7 @@ var Live2DCubismFramework8;
   Live2DCubismFramework36.CubismTextureColor = CubismTextureColor;
 })(Live2DCubismFramework8 || (Live2DCubismFramework8 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/utils/cubismjsonextension.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/utils/cubismjsonextension.ts
 var CubismJsonExtension = class _CubismJsonExtension {
   static parseJsonObject(obj, map) {
     Object.keys(obj).forEach((key) => {
@@ -1451,7 +1451,7 @@ var CubismJsonExtension = class _CubismJsonExtension {
   }
 };
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/utils/cubismjson.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/utils/cubismjson.ts
 var CSM_JSON_ERROR_TYPE_MISMATCH = "Error: type mismatch";
 var CSM_JSON_ERROR_INDEX_OF_BOUNDS = "Error: index out of bounds";
 var Value2 = class _Value {
@@ -2404,7 +2404,7 @@ var Live2DCubismFramework9;
   Live2DCubismFramework36.Value = Value2;
 })(Live2DCubismFramework9 || (Live2DCubismFramework9 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/live2dcubismframework.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/live2dcubismframework.ts
 function strtod(s, endPtr) {
   let index = 0;
   for (let i = 1; ; i++) {
@@ -2595,7 +2595,7 @@ var Live2DCubismFramework10;
   Live2DCubismFramework36.CubismFramework = CubismFramework;
 })(Live2DCubismFramework10 || (Live2DCubismFramework10 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/effect/cubismbreath.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/effect/cubismbreath.ts
 var CubismBreath = class _CubismBreath {
   /**
    * インスタンスの作成
@@ -2675,7 +2675,7 @@ var Live2DCubismFramework11;
   Live2DCubismFramework36.CubismBreath = CubismBreath;
 })(Live2DCubismFramework11 || (Live2DCubismFramework11 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/effect/cubismeyeblink.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/effect/cubismeyeblink.ts
 var CubismEyeBlink = class _CubismEyeBlink {
   /**
    * インスタンスを作成する
@@ -2838,7 +2838,7 @@ var Live2DCubismFramework12;
   Live2DCubismFramework36.EyeState = EyeState;
 })(Live2DCubismFramework12 || (Live2DCubismFramework12 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/effect/cubismpose.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/effect/cubismpose.ts
 var Epsilon = 1e-3;
 var DefaultFadeInSeconds = 0.5;
 var FadeIn = "FadeInTime";
@@ -3106,7 +3106,7 @@ var Live2DCubismFramework13;
   Live2DCubismFramework36.PartData = PartData;
 })(Live2DCubismFramework13 || (Live2DCubismFramework13 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/math/cubismmodelmatrix.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/math/cubismmodelmatrix.ts
 var CubismModelMatrix = class extends CubismMatrix44 {
   /**
    * コンストラクタ
@@ -3282,7 +3282,7 @@ var Live2DCubismFramework14;
   Live2DCubismFramework36.CubismModelMatrix = CubismModelMatrix;
 })(Live2DCubismFramework14 || (Live2DCubismFramework14 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/math/cubismtargetpoint.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/math/cubismtargetpoint.ts
 var FrameRate = 30;
 var Epsilon2 = 0.01;
 var CubismTargetPoint = class {
@@ -3378,7 +3378,7 @@ var Live2DCubismFramework15;
   Live2DCubismFramework36.CubismTargetPoint = CubismTargetPoint;
 })(Live2DCubismFramework15 || (Live2DCubismFramework15 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/acubismmotion.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/acubismmotion.ts
 var ACubismMotion = class {
   /**
    * コンストラクタ
@@ -3681,7 +3681,7 @@ var Live2DCubismFramework16;
   Live2DCubismFramework36.ACubismMotion = ACubismMotion;
 })(Live2DCubismFramework16 || (Live2DCubismFramework16 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismexpressionmotion.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismexpressionmotion.ts
 var ExpressionKeyFadeIn = "FadeInTime";
 var ExpressionKeyFadeOut = "FadeOutTime";
 var ExpressionKeyParameters = "Parameters";
@@ -3929,7 +3929,7 @@ var Live2DCubismFramework17;
   Live2DCubismFramework36.ExpressionParameter = ExpressionParameter;
 })(Live2DCubismFramework17 || (Live2DCubismFramework17 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotionqueueentry.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotionqueueentry.ts
 var CubismMotionQueueEntry = class {
   /**
    * コンストラクタ
@@ -4133,7 +4133,7 @@ var Live2DCubismFramework18;
   Live2DCubismFramework36.CubismMotionQueueEntry = CubismMotionQueueEntry;
 })(Live2DCubismFramework18 || (Live2DCubismFramework18 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotionqueuemanager.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotionqueuemanager.ts
 var CubismMotionQueueManager = class {
   /**
    * コンストラクタ
@@ -4342,7 +4342,7 @@ var Live2DCubismFramework19;
   Live2DCubismFramework36.InvalidMotionQueueEntryHandleValue = InvalidMotionQueueEntryHandleValue;
 })(Live2DCubismFramework19 || (Live2DCubismFramework19 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismexpressionmotionmanager.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismexpressionmotionmanager.ts
 var ExpressionParameterValue = class {
   // 上書き値
 };
@@ -4526,7 +4526,7 @@ var Live2DCubismFramework20;
   Live2DCubismFramework36.CubismExpressionMotionManager = CubismExpressionMotionManager;
 })(Live2DCubismFramework20 || (Live2DCubismFramework20 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/utils/cubismarrayutils.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/utils/cubismarrayutils.ts
 function updateSize(curArray, newSize, value = null, callPlacementNew = null) {
   const curSize = curArray.length;
   if (curSize < newSize) {
@@ -4548,7 +4548,7 @@ function updateSize(curArray, newSize, value = null, callPlacementNew = null) {
   }
 }
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotioninternal.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotioninternal.ts
 var CubismMotionCurveTarget = /* @__PURE__ */ ((CubismMotionCurveTarget2) => {
   CubismMotionCurveTarget2[CubismMotionCurveTarget2["CubismMotionCurveTarget_Model"] = 0] = "CubismMotionCurveTarget_Model";
   CubismMotionCurveTarget2[CubismMotionCurveTarget2["CubismMotionCurveTarget_Parameter"] = 1] = "CubismMotionCurveTarget_Parameter";
@@ -4623,7 +4623,7 @@ var Live2DCubismFramework21;
   Live2DCubismFramework36.CubismMotionSegmentType = CubismMotionSegmentType;
 })(Live2DCubismFramework21 || (Live2DCubismFramework21 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotionjson.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotionjson.ts
 var Meta = "Meta";
 var Duration = "Duration";
 var Loop = "Loop";
@@ -4904,7 +4904,7 @@ var Live2DCubismFramework22;
   Live2DCubismFramework36.CubismMotionJson = CubismMotionJson;
 })(Live2DCubismFramework22 || (Live2DCubismFramework22 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotion.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotion.ts
 var EffectNameEyeBlink = "EyeBlink";
 var EffectNameLipSync = "LipSync";
 var TargetNameModel = "Model";
@@ -5627,7 +5627,7 @@ var Live2DCubismFramework23;
   Live2DCubismFramework36.CubismMotion = CubismMotion;
 })(Live2DCubismFramework23 || (Live2DCubismFramework23 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotionmanager.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/motion/cubismmotionmanager.ts
 var CubismMotionManager = class extends CubismMotionQueueManager {
   /**
    * コンストラクタ
@@ -5710,7 +5710,7 @@ var Live2DCubismFramework24;
   Live2DCubismFramework36.CubismMotionManager = CubismMotionManager;
 })(Live2DCubismFramework24 || (Live2DCubismFramework24 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/physics/cubismphysicsinternal.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/physics/cubismphysicsinternal.ts
 var CubismPhysicsTargetType = /* @__PURE__ */ ((CubismPhysicsTargetType2) => {
   CubismPhysicsTargetType2[CubismPhysicsTargetType2["CubismPhysicsTargetType_Parameter"] = 0] = "CubismPhysicsTargetType_Parameter";
   return CubismPhysicsTargetType2;
@@ -5791,7 +5791,7 @@ var Live2DCubismFramework25;
   Live2DCubismFramework36.PhysicsJsonEffectiveForces = PhysicsJsonEffectiveForces;
 })(Live2DCubismFramework25 || (Live2DCubismFramework25 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/physics/cubismphysicsjson.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/physics/cubismphysicsjson.ts
 var Position = "Position";
 var X = "X";
 var Y = "Y";
@@ -6116,7 +6116,7 @@ var Live2DCubismFramework26;
   Live2DCubismFramework36.CubismPhysicsJson = CubismPhysicsJson;
 })(Live2DCubismFramework26 || (Live2DCubismFramework26 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/physics/cubismphysics.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/physics/cubismphysics.ts
 var PhysicsTypeTagX = "X";
 var PhysicsTypeTagY = "Y";
 var PhysicsTypeTagAngle = "Angle";
@@ -6972,7 +6972,7 @@ var Live2DCubismFramework27;
   Live2DCubismFramework36.Options = Options;
 })(Live2DCubismFramework27 || (Live2DCubismFramework27 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismmodelmultiplyandscreencolor.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismmodelmultiplyandscreencolor.ts
 var ColorData = class {
   constructor(isOverridden = false, color = new CubismTextureColor()) {
     this.isOverridden = isOverridden;
@@ -7796,7 +7796,7 @@ var CubismModelMultiplyAndScreenColor = class {
   }
 };
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismmodel.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismmodel.ts
 var NoParentIndex = -1;
 var NoOffscreenIndex = -1;
 var CubismColorBlend = ((CubismColorBlend2) => {
@@ -9192,7 +9192,7 @@ var Live2DCubismFramework28;
   Live2DCubismFramework36.CubismModel = CubismModel;
 })(Live2DCubismFramework28 || (Live2DCubismFramework28 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismclippingmanager.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismclippingmanager.ts
 var ColorChannelCount = 4;
 var ClippingMaskMaxCountOnDefault = 36;
 var ClippingMaskMaxCountOnMultiRenderTexture = 32;
@@ -9837,7 +9837,7 @@ var CubismClippingManager = class {
   }
 };
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismrendertarget_webgl.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismrendertarget_webgl.ts
 var CubismRenderTarget_WebGL = class {
   /**
    * WebGL2RenderingContext.blitFramebuffer() でバッファのコピーを行う。
@@ -10053,7 +10053,7 @@ var Live2DCubismFramework29;
   Live2DCubismFramework36.CubismOffscreenSurface_WebGL = CubismRenderTarget_WebGL;
 })(Live2DCubismFramework29 || (Live2DCubismFramework29 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismshader_webgl.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismshader_webgl.ts
 var VertShaderSrcPath = "vertshadersrc.vert";
 var VertShaderSrcMaskedPath = "vertshadersrcmasked.vert";
 var VertShaderSrcSetupMaskPath = "vertshadersrcsetupmask.vert";
@@ -11563,7 +11563,7 @@ var Live2DCubismFramework30;
   Live2DCubismFramework36.ShaderNames = ShaderNames;
 })(Live2DCubismFramework30 || (Live2DCubismFramework30 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismoffscreenmanager.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismoffscreenmanager.ts
 var CubismRenderTargetContainer = class {
   /**
    * Constructor
@@ -11948,7 +11948,7 @@ var CubismWebGLOffscreenManager = class _CubismWebGLOffscreenManager {
   // WebGLContextごとのマネージャー
 };
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismoffscreenrendertarget_webgl.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismoffscreenrendertarget_webgl.ts
 var CubismOffscreenRenderTarget_WebGL = class extends CubismRenderTarget_WebGL {
   /**
    * リソースコンテナマネージャを初期化する。
@@ -12125,7 +12125,7 @@ var CubismOffscreenRenderTarget_WebGL = class extends CubismRenderTarget_WebGL {
   // WebGLコンテキスト
 };
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismrenderer_webgl.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/rendering/cubismrenderer_webgl.ts
 var s_invalidValue = -1;
 var s_renderTargetIndexArray = new Uint16Array([
   0,
@@ -13352,7 +13352,7 @@ var Live2DCubismFramework31;
   Live2DCubismFramework36.CubismRenderer_WebGL = CubismRenderer_WebGL;
 })(Live2DCubismFramework31 || (Live2DCubismFramework31 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismmoc.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismmoc.ts
 var CubismMoc = class _CubismMoc {
   /**
    * Mocデータの作成
@@ -13460,7 +13460,7 @@ var Live2DCubismFramework32;
   Live2DCubismFramework36.CubismMoc = CubismMoc;
 })(Live2DCubismFramework32 || (Live2DCubismFramework32 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismmodeluserdatajson.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismmodeluserdatajson.ts
 var Meta3 = "Meta";
 var UserDataCount2 = "UserDataCount";
 var TotalUserDataSize2 = "TotalUserDataSize";
@@ -13532,7 +13532,7 @@ var Live2DCubismFramework33;
   Live2DCubismFramework36.CubismModelUserDataJson = CubismModelUserDataJson;
 })(Live2DCubismFramework33 || (Live2DCubismFramework33 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismmodeluserdata.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismmodeluserdata.ts
 var ArtMesh = "ArtMesh";
 var CubismModelUserDataNode = class {
   // ユーザーデータ
@@ -13630,7 +13630,7 @@ var Live2DCubismFramework34;
   Live2DCubismFramework36.CubismModelUserDataNode = CubismModelUserDataNode;
 })(Live2DCubismFramework34 || (Live2DCubismFramework34 = {}));
 
-// E:/小木曾雪菜，live2d/production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismusermodel.ts
+// ../../../../production/formal_v001/runtime_host_v001/dependencies/CubismSdkForWeb-5-r.5/Framework/src/model/cubismusermodel.ts
 var CubismUserModel = class _CubismUserModel {
   /**
    * 初期化状態の取得
@@ -14005,12 +14005,12 @@ var Live2DCubismFramework35;
   Live2DCubismFramework36.CubismUserModel = CubismUserModel;
 })(Live2DCubismFramework35 || (Live2DCubismFramework35 = {}));
 
-// resona_desktop_pet/live2d/web/v081/angry-eye-transition.js
+// angry-eye-transition.js
 function createAngryEyeTransition({ closeSeconds = 0.1, closedSeconds = 0.1, openSeconds = 0.14, settleSeconds = 0.45 } = {}) {
   const reopen = closeSeconds + closedSeconds, openEnd = reopen + openSeconds;
   if (![closeSeconds, closedSeconds, openSeconds, settleSeconds].every((v) => Number.isFinite(v) && v > 0) || settleSeconds < openEnd) throw Error("Invalid eye handover timing");
   const switchAt = closeSeconds + closedSeconds / 2;
-  const smooth = (x) => {
+  const smooth2 = (x) => {
     x = Math.max(0, Math.min(1, x));
     return x * x * (3 - 2 * x);
   };
@@ -14028,7 +14028,7 @@ function createAngryEyeTransition({ closeSeconds = 0.1, closedSeconds = 0.1, ope
     if (active.initialized) active.elapsed += dt;
     else active.initialized = true;
     const t = active.elapsed;
-    active.cap = t < closeSeconds ? active.startCap * (1 - smooth(t / closeSeconds)) : t < reopen ? 0 : smooth((t - reopen) / openSeconds);
+    active.cap = t < closeSeconds ? active.startCap * (1 - smooth2(t / closeSeconds)) : t < reopen ? 0 : smooth2((t - reopen) / openSeconds);
     active.switched = t >= switchAt;
     const result = { focus: active.switched ? active.toFocus : active.fromFocus, left: pose.left * active.cap, right: pose.right * active.cap };
     if (t >= settleSeconds) active = null;
@@ -14039,9 +14039,70 @@ function createAngryEyeTransition({ closeSeconds = 0.1, closedSeconds = 0.1, ope
   } };
 }
 
-// resona_desktop_pet/live2d/web/v081/emotion-controller.js
+// mouth-handover.js
+function createMouthHandover(model) {
+  const enabled = Array.from({ length: model.getParameterCount() }, (_, index) => model.getParameterId(index).getString()).includes("ParamMouthOwn");
+  const groups = /* @__PURE__ */ new Map();
+  if (enabled) for (let index = 0; index < model.getDrawableCount(); index++) {
+    const id = model.getDrawableId(index).getString();
+    const match = /^ArtMesh_(.+)_(cavity|tongue|teeth|upperLip|lowerLip|mouth|lip)$/.exec(id);
+    const group = id === "ArtMesh_mouth" ? "neutral" : match?.[1];
+    if (!group) continue;
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(index);
+  }
+  let remaining = 0, current = "neutral", selected = null, saved = [];
+  const hasP1 = groups.has("surprised") && Array.from({ length: model.getParameterCount() }, (_, i) => model.getParameterId(i).getString()).includes("ParamSpeechEngage");
+  const own = (name) => name === "angry" || name === "laugh" || hasP1 && (name === "surprised" || name === "cry");
+  function restore() {
+    const draw = model._model.drawables;
+    for (const [index, opacity2, flags] of saved) {
+      draw.opacities[index] = opacity2;
+      draw.dynamicFlags[index] = flags;
+    }
+    saved = [];
+  }
+  function request(previous, name) {
+    current = name;
+    if (own(previous) || own(name)) remaining = 0.65;
+  }
+  function apply(dt, singing) {
+    const active = enabled && !singing && (own(current) || remaining > 0);
+    remaining = Math.max(0, remaining - dt);
+    model.__mouthMaterialHandoff = { active, selected: null };
+    if (!active) return;
+    const draw = model._model.drawables;
+    let winner = null, weight = 0;
+    for (const [name, indices] of groups) {
+      let value = 0;
+      for (const index of indices)
+        if (draw.dynamicFlags[index] & 1) value = Math.max(value, draw.opacities[index]);
+      if (value > weight + 1e-6 || Math.abs(value - weight) <= 1e-6 && name === selected) {
+        winner = name;
+        weight = value;
+      }
+    }
+    if (!winner || weight < 1e-6) return;
+    selected = winner;
+    for (const [name, indices] of groups) for (const index of indices) {
+      saved.push([index, draw.opacities[index], draw.dynamicFlags[index]]);
+      if (name === winner) {
+        draw.opacities[index] = Math.min(1, draw.opacities[index] / weight);
+        if (draw.opacities[index] > 1e-6) draw.dynamicFlags[index] |= 1 | 2;
+      } else {
+        draw.opacities[index] = 0;
+        draw.dynamicFlags[index] &= ~1;
+      }
+    }
+    model.__mouthMaterialHandoff = { active: true, selected };
+  }
+  return { request, restore, apply };
+}
+
+// emotion-controller.js
 function createEmotionController({ model, contract: contract2, manager, motions, onChange = () => {
 } }) {
+  const mouthHandover = createMouthHandover(model);
   const entries = new Map(contract2.expressions.map((e) => [e.name, e]));
   const handover = contract2.angryEyeTransition ? createAngryEyeTransition(contract2.angryEyeTransition) : null;
   const eyeIndices = handover ? Object.fromEntries(Array.from({ length: model.getParameterCount() }, (_, i) => [model.getParameterId(i).getString(), i])) : null;
@@ -14057,6 +14118,7 @@ function createEmotionController({ model, contract: contract2, manager, motions,
     if (!entries.has(name)) return { accepted: false, reason: "unknown-emotion", tag };
     if (name === current && started) return { accepted: true, name, restarted: false };
     const previous = current;
+    mouthHandover.request(previous, name);
     handover?.request({ previous, name, fromFocus: read("ParamAngryFocus"), toFocus: entries.get(name).parameters?.ParamAngryFocus ?? 0 });
     current = name;
     target = entries.get(name).restMouthOpen;
@@ -14067,7 +14129,7 @@ function createEmotionController({ model, contract: contract2, manager, motions,
   }
   let started = false;
   setEmotion("neutral");
-  return { setEmotion, reset: () => setEmotion("neutral"), update(dt) {
+  return { restoreMouthLayers: () => mouthHandover.restore(), finishMouthLayers: (dt, singing) => mouthHandover.apply(dt, singing), setEmotion, reset: () => setEmotion("neutral"), update(dt) {
     rest += (target - rest) * (1 - Math.exp(-dt / 0.1));
     manager.updateMotion(model, dt);
     if (handover) {
@@ -14089,7 +14151,7 @@ function createEmotionController({ model, contract: contract2, manager, motions,
   } };
 }
 
-// resona_desktop_pet/live2d/web/v081/thought-controller.js
+// thought-controller.js
 function createThoughtController({ model, manager, motion, exitFade = 0.35 }) {
   let starts = 0, elapsed = 0, ending = false;
   return {
@@ -14114,7 +14176,7 @@ function createThoughtController({ model, manager, motion, exitFade = 0.35 }) {
   };
 }
 
-// resona_desktop_pet/live2d/web/v081/frame-driver.js
+// frame-driver.js
 function createFrameDriver({ resetBase, updateMotion: updateMotion2, updatePhysics, stabilizePhysics, physicsStep = 1 / 120, maxCatchUp = 0.25 }) {
   if (!(physicsStep > 0 && Number.isFinite(physicsStep) && maxCatchUp >= physicsStep && Number.isFinite(maxCatchUp))) throw Error("Invalid physics timing");
   return function advance2(dt) {
@@ -14143,7 +14205,7 @@ function createFrameDriver({ resetBase, updateMotion: updateMotion2, updatePhysi
   };
 }
 
-// resona_desktop_pet/live2d/web/v081/frame-limiter.js
+// frame-limiter.js
 function createFrameLimiter(fps = 30, hiddenFps = 5) {
   const visibleRate = Math.max(15, Math.min(60, Number(fps) || 30));
   const hiddenRate = Math.max(1, Math.min(15, Number(hiddenFps) || 5));
@@ -14160,31 +14222,80 @@ function createFrameLimiter(fps = 30, hiddenFps = 5) {
   };
 }
 
-// resona_desktop_pet/live2d/web/v081/singing-controller.js
+// singing-controller.js
 function createSingingController({ model, manager, createMotion, contract: contract2, motionData, getId }) {
   const ids = contract2.drivenParameters;
+  const arm = "ParamArmAction", mic = "ParamMicrophone", grip = "ParamSingingGrip";
+  const curtainOffset = 2.4, soloRelease = 5.4, soloRest = -7;
+  const smooth2 = (value) => {
+    const u = Math.max(0, Math.min(1, value));
+    return u * u * (3 - 2 * u);
+  };
   const get2 = (id) => model.getParameterValueById(getId(id));
   const set2 = (id, v) => model.setParameterValueById(getId(id), v);
   const snapshot = () => Object.fromEntries(ids.map((id) => [id, get2(id)]));
   let state2 = "idle", elapsed = 0, loopElapsed = 0, duration = 16, restore = { ...contract2.restPose }, active = null, lastDrivenPose = null;
+  let piece = null, finishAfterEnter = false, clipSeconds = 0, lead = 0;
   const log = [];
   function setState(next) {
     state2 = next;
     elapsed = 0;
     log.push({ state: next });
   }
-  function begin(doc, loop = false) {
+  function begin(doc, loop = false, offset = 0) {
+    clipSeconds = doc.Meta.Duration - offset;
     manager.stopAllMotions();
     active = createMotion(doc);
     active.setLoop(loop);
+    active.setOffsetTime(offset);
     active.setFadeInTime(0);
     active.setFadeOutTime(0);
     active.setEffectIds([], []);
     manager.startMotionPriority(active, false, 3);
     manager.updateMotion(model, 0);
   }
-  function transition(template, from, to, entering) {
+  function transition(template, from, to, entering, kind = null, offset = 0) {
     const doc = JSON.parse(JSON.stringify(template)), D = doc.Meta.Duration;
+    if (contract2.stagePerformance === 82 || kind) {
+      const solo = kind === "solo_line" || kind === "solo_release";
+      const tail = solo && Math.abs(to[arm]) > 1e-3 ? 0.22 : 0;
+      const head = kind === "solo_line" ? tail : 0;
+      for (const curve of doc.Curves) {
+        let joined = function(time, value) {
+          if (solo && id === arm) {
+            if (kind === "solo_release" && value <= soloRest)
+              return soloRest + (start2 - soloRest) * (value - soloRest) / (first - soloRest);
+            return value;
+          }
+          if (!entering && (id === arm || id === mic || id === grip) && first !== last2)
+            return end + (start2 - end) * (value - last2) / (first - last2);
+          if (kind) {
+            const joinIn = kind === "curtain" ? id === "ParamAngleY" ? 1.1 : 3.6 : 0.8;
+            const joinOut = kind === "curtain" ? 2 : 0.8;
+            return value + (start2 - first) * (1 - smooth2((time - offset) / joinIn)) + (end - last2) * smooth2((time - D + joinOut) / joinOut);
+          }
+          const u = time / D, weight = u * u * (3 - 2 * u);
+          return value + (start2 - first) * (1 - weight) + (end - last2) * weight;
+        };
+        const a = curve.Segments, id = curve.Id, first = a[1 + 3 * Math.round(offset * doc.Meta.Fps)], last2 = a[a.length - 1];
+        const start2 = from[id] ?? first, end = to[id] ?? last2;
+        if (!offset) a[1] = joined(0, a[1]);
+        for (let j = 2; j < a.length; j += 3) {
+          if (a[j] !== 0 && !(solo && a[j] === 2)) throw Error("Stage transition expects linear or stepped keys");
+          if (a[j + 1] >= offset) a[j + 2] = joined(a[j + 1], a[j + 2]);
+          a[j + 1] += head;
+        }
+        if (head) {
+          a[0] = head;
+          a.unshift(0, start2, 0);
+        }
+        if (tail) a.push(0, D + head + tail, end);
+      }
+      doc.Meta.Duration += head + tail;
+      doc.Meta.TotalSegmentCount += (Number(!!head) + Number(!!tail)) * doc.Curves.length;
+      doc.Meta.TotalPointCount += (Number(!!head) + Number(!!tail)) * doc.Curves.length;
+      return doc;
+    }
     for (const c of doc.Curves) {
       const k = c.Id, steps = Math.round(D * 30), v0 = from[k] ?? 0, v1 = to[k] ?? 0;
       c.Segments = [0, k === "ParamMicrophone" ? 0 : v0];
@@ -14206,22 +14317,59 @@ function createSingingController({ model, manager, createMotion, contract: contr
     }
     return doc;
   }
+  function prepare() {
+    restore = snapshot();
+    restore[mic] = 0;
+    lastDrivenPose = { ...restore };
+    loopElapsed = 0;
+  }
   function start(seconds = 16) {
     if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 1 || seconds > 300) throw Error("durationSeconds must be 1..300");
     if (state2 !== "idle") return { action: "sing", state: state2, accepted: false, reason: "busy", queued: false, alreadyRunning: true };
-    restore = snapshot();
-    restore.ParamMicrophone = 0;
-    lastDrivenPose = { ...restore };
+    prepare();
     duration = seconds;
-    loopElapsed = 0;
     begin(transition(motionData.enter, restore, contract2.loopAnchor, true));
     setState("enter");
     return { action: "sing", state: state2, durationSeconds: duration };
   }
-  function stop() {
-    if (state2 === "idle" || state2 === "exit") return { action: "sing", state: state2 };
-    const from = lastDrivenPose || snapshot();
-    begin(transition(motionData.exit, from, restore, false));
+  function play(name) {
+    prepare();
+    const doc = transition(motionData[name], restore, restore, true, name);
+    lead = (doc.Meta.Duration - motionData[name].Meta.Duration) / 2;
+    piece = name;
+    begin(doc);
+    setState("piece");
+    duration = clipSeconds;
+  }
+  function curtain() {
+    finishAfterEnter = false;
+    piece = "curtain";
+    begin(transition(motionData.thanks, lastDrivenPose, restore, true, piece, curtainOffset), false, curtainOffset);
+    setState("piece");
+    duration = clipSeconds;
+  }
+  function finishSong() {
+    if (!motionData.thanks) {
+      stop();
+      return;
+    }
+    if (state2 === "enter") finishAfterEnter = true;
+    else if (state2 === "loop") curtain();
+  }
+  function stop(handoff = false) {
+    if (state2 === "idle" || state2 === "exit" || handoff && (piece || finishAfterEnter)) return { action: "sing", state: state2 };
+    const from = lastDrivenPose || snapshot(), solo = piece === "solo_line";
+    piece = null;
+    finishAfterEnter = false;
+    if (solo && elapsed >= soloRelease + lead) {
+      const time = elapsed;
+      setState("exit");
+      elapsed = time;
+      return { action: "sing", state: state2 };
+    }
+    if (solo && from[arm] <= soloRest) {
+      begin(transition(motionData.solo_line, from, restore, false, "solo_release", soloRelease), false, soloRelease);
+    } else begin(transition(motionData.exit, from, restore, false));
     setState("exit");
     return { action: "sing", state: state2 };
   }
@@ -14229,6 +14377,8 @@ function createSingingController({ model, manager, createMotion, contract: contr
     manager.stopAllMotions();
     active = null;
     lastDrivenPose = null;
+    piece = null;
+    finishAfterEnter = false;
     setState("idle");
     for (const id of ids) set2(id, restore[id]);
     set2("ParamMicrophone", 0);
@@ -14238,20 +14388,23 @@ function createSingingController({ model, manager, createMotion, contract: contr
     if (!Number.isFinite(dt) || dt < 0) throw Error("dt must be finite and nonnegative");
     let remaining = dt;
     while (state2 !== "idle") {
-      const limit = state2 === "enter" ? motionData.enter.Meta.Duration : state2 === "loop" ? sustain ? Infinity : duration : motionData.exit.Meta.Duration;
+      const limit = state2 === "loop" ? sustain ? Infinity : duration : clipSeconds;
       const step = Math.min(remaining, Math.max(0, limit - elapsed));
       manager.updateMotion(model, step);
       elapsed += step;
       remaining = Math.max(0, remaining - step);
       if (state2 === "loop") loopElapsed = elapsed;
-      set2("ParamMicrophone", state2 === "loop" ? 1 : 0);
+      if (contract2.stagePerformance !== 82) set2("ParamMicrophone", state2 === "loop" ? 1 : 0);
       lastDrivenPose = snapshot();
       if (elapsed >= limit - 1e-9) {
         if (state2 === "enter") {
-          setState("loop");
-          begin(motionData.loop, true);
-          set2("ParamMicrophone", 1);
-          lastDrivenPose = snapshot();
+          if (finishAfterEnter) curtain();
+          else {
+            setState("loop");
+            begin(motionData.loop, true);
+            set2("ParamMicrophone", 1);
+            lastDrivenPose = snapshot();
+          }
         } else if (state2 === "loop") stop();
         else reset();
       } else break;
@@ -14265,14 +14418,752 @@ function createSingingController({ model, manager, createMotion, contract: contr
     if (request.command === "stop") return stop();
     throw Error("command must be start or stop");
   }
-  return { start, stop, reset, update, dispatch, get state() {
+  return { start, play, stop, finishSong, reset, update, dispatch, get state() {
     return state2;
   }, get status() {
-    return { state: state2, elapsed, loopElapsed, durationSeconds: duration };
+    return { state: state2, piece, elapsed, loopElapsed, durationSeconds: duration };
   }, log };
 }
 
-// resona_desktop_pet/live2d/web/v081/main.ts
+// secondary-motion.js
+function createSecondaryMotion({ model, params: params2, specs }) {
+  const reset = () => {
+    for (const p of params2) model.setParameterValueByIndex(p.index, p.default);
+  };
+  const snapshot = () => {
+    model.update();
+    return Array.from({ length: model.getDrawableCount() }, (_, i) => Float32Array.from(model.getDrawableVertices(i)));
+  };
+  const drawableIndex = new Map(Array.from({ length: model.getDrawableCount() }, (_, i) => [model.getDrawableId(i).getString(), i]));
+  reset();
+  const base = snapshot();
+  const entries = [];
+  for (const spec of specs) {
+    const p = params2.find((x) => x.id === spec.id);
+    if (!p) continue;
+    if (spec.type === "swing") {
+      const members = spec.drawables.map((id) => drawableIndex.get(id)).filter((i) => i !== void 0);
+      if (!members.length) continue;
+      const bbox = (d) => {
+        const v = base[d];
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (let k = 0; k < v.length; k += 2) {
+          x0 = Math.min(x0, v[k]);
+          x1 = Math.max(x1, v[k]);
+          y0 = Math.min(y0, v[k + 1]);
+          y1 = Math.max(y1, v[k + 1]);
+        }
+        return { x0, x1, y0, y1, area: (x1 - x0) * (y1 - y0) };
+      };
+      const boxes = members.map(bbox);
+      const pivotDrawable = members[boxes.indexOf(boxes.reduce((a, b) => b.area < a.area ? b : a))];
+      const pivot = centroid(base[pivotDrawable]);
+      const length = pivot[1] - Math.min(...boxes.map((b) => b.y0));
+      entries.push({ ...spec, index: p.index, members, pivotDrawable, length });
+      continue;
+    }
+    const measure = (value) => {
+      reset();
+      model.setParameterValueByIndex(p.index, value);
+      const shot = snapshot(), out = [];
+      for (let d = 0; d < shot.length; d++) {
+        const delta = new Float32Array(shot[d].length);
+        let moved = false;
+        for (let k = 0; k < delta.length; k++) {
+          delta[k] = shot[d][k] - base[d][k];
+          if (Math.abs(delta[k]) > 1e-7) moved = true;
+        }
+        if (moved) out.push({ drawable: d, delta });
+      }
+      return out;
+    };
+    entries.push({ ...spec, type: "amplify", index: p.index, max: p.max, min: p.min, pos: measure(p.max), neg: measure(p.min) });
+  }
+  reset();
+  model.update();
+  const amplify = (entry, value, gain) => {
+    if (!value || !gain) return;
+    const list = value > 0 ? entry.pos : entry.neg;
+    const scale = gain * value / (value > 0 ? entry.max : entry.min);
+    for (const { drawable, delta } of list) {
+      const pos = model.getDrawableVertices(drawable);
+      for (let k = 0; k < pos.length; k++) pos[k] += delta[k] * scale;
+    }
+  };
+  const swing = (entry, value) => {
+    const theta = value * entry.maxDegrees * Math.PI / 180;
+    if (!theta) return;
+    const [px, py] = centroid(model.getDrawableVertices(entry.pivotDrawable));
+    for (const d of entry.members) {
+      const pos = model.getDrawableVertices(d);
+      for (let k = 0; k < pos.length; k += 2) {
+        const below = Math.max(0, Math.min(1, (py - pos[k + 1]) / entry.length));
+        const a = theta * (entry.rigid + (1 - entry.rigid) * below), c = Math.cos(a), s = Math.sin(a);
+        const x = pos[k] - px, y = pos[k + 1] - py;
+        pos[k] = px + x * c - y * s;
+        pos[k + 1] = py + x * s + y * c;
+      }
+    }
+  };
+  return {
+    entries,
+    // Call right after model.update(). For amplify, the core already applied gain 1.
+    apply(override) {
+      for (const e of entries) {
+        const current = model.getParameterValueByIndex(e.index), o = override?.[e.id];
+        const value = o?.value ?? current;
+        if (e.type === "swing") swing(e, value);
+        else {
+          amplify(e, value, o?.gain ?? e.gain);
+          amplify(e, current, -1);
+        }
+      }
+    }
+  };
+}
+function centroid(v) {
+  let x = 0, y = 0;
+  for (let k = 0; k < v.length; k += 2) {
+    x += v[k];
+    y += v[k + 1];
+  }
+  return [x / (v.length / 2), y / (v.length / 2)];
+}
+
+// life-controller.js
+var clamp01 = (x) => Math.max(0, Math.min(1, x));
+var smooth = (x) => {
+  x = clamp01(x);
+  return x * x * (3 - 2 * x);
+};
+var bump = (u, rise = 0.25, fall = 0.25) => smooth(u / rise) * smooth((1 - u) / fall);
+var ease = (value, target, dt, tau) => value + (target - value) * (1 - Math.exp(-dt / tau));
+var PROFILES = {
+  neutral: {},
+  smile: { rate: 1.05, shoulder: 0.05 },
+  smile_closed: { rate: 1.1, shoulder: 0.08 },
+  smirk: { rate: 1.05 },
+  surprised: { rate: 1.2, gasp: 1 },
+  shy: { rate: 1.1, shoulder: 0.25, headX: -3, headY: -2.5, headZ: 3 },
+  embarrassed: { rate: 1.25, shoulder: 0.2 },
+  sad: { rate: 0.7, depth: 0.85, shoulder: -0.35, headY: -3 },
+  worry: { rate: 1.15, shoulder: 0.1, headY: -1 },
+  thinking: { rate: 0.9 },
+  dislike: { shoulder: 0.1 },
+  angry: { rate: 1.6, depth: 0.75, shoulder: 0.35 },
+  serious: { rate: 0.95 },
+  cry: { rate: 1.35, depth: 0.9, shoulder: 0.2, tremor: 0.12 }
+};
+var BASE = { rate: 1, depth: 1, shoulder: 0, tremor: 0, headX: 0, headY: 0, headZ: 0 };
+var MICRO = {
+  glance: { weight: 3, duration: 2.2, pose: (u, dir) => {
+    const e = bump(u, 0.2, 0.3);
+    return { eyeX: 0.5 * dir * e, eyeY: 0.05 * e, headX: 6 * dir * e };
+  } },
+  tilt: { weight: 2, duration: 3, pose: (u, dir) => {
+    const e = bump(u, 0.3, 0.3);
+    return { headZ: 6 * dir * e, headX: 2 * dir * e };
+  } },
+  sigh: { weight: 2, duration: 3.4, pose: (u) => {
+    const inhale = smooth(u / 0.4) * (1 - smooth((u - 0.4) / 0.25)), exhale = smooth((u - 0.4) / 0.2) * smooth((1 - u) / 0.35);
+    return { breath: 0.35 * inhale - 0.15 * exhale, shoulder: 0.55 * inhale - 0.3 * exhale, headY: -2.5 * exhale, eye: 1 - 0.2 * exhale };
+  } },
+  lookDown: { weight: 1.5, duration: 2.4, pose: (u, dir) => {
+    const e = bump(u, 0.25, 0.3);
+    return { eyeY: -0.45 * e, eyeX: 0.15 * dir * e, headY: -4 * e };
+  } }
+};
+var sighPose = (u) => MICRO.sigh.pose(u);
+function createLifeController({ random = Math.random, hour = () => (/* @__PURE__ */ new Date()).getHours(), drowsyAfter = null, sleepAfter = null } = {}) {
+  let time = 0, breathPhase = 0;
+  const profile = { ...BASE };
+  let gasp = 0, lastEmotion = "neutral";
+  let nextBlink = 3 + random() * 3, blinkStart = -1, secondBlink = -1, blinkSlow = 1, lastBlink = -10;
+  let lid = 1, lidClosed = false;
+  let nextMicro = 12 + random() * 15, micro = null;
+  let speechNodStart = -10, speechNodAmp = 0, speechNods = 0;
+  let fast = 0, slow = 0, talk = 0, listen = 0, nextListenNod = 3, listenNodStart = -10;
+  let userIdle = null, lastHostActivity = 0, drowsy = 0, asleep = 0, nextNodOff = 15, nodOffStart = -10, mode = "awake";
+  const blinkAt = (t) => {
+    if (lidClosed) return;
+    if (blinkStart < 0 || t - blinkStart > 0.28 * blinkSlow) {
+      blinkStart = t;
+      blinkSlow = 1 + 0.8 * drowsy;
+      lastBlink = t;
+    }
+  };
+  const blinkLid = (t) => {
+    if (blinkStart < 0) return 1;
+    const a = (t - blinkStart) / blinkSlow;
+    if (a < 0.13) return 1 - a / 0.13;
+    if (a < 0.26) return (a - 0.13) / 0.13;
+    return 1;
+  };
+  const heldIdle = (weight, duration) => ({ weight, duration, pose: () => ({}) });
+  const companionMicro = { ...MICRO, glance: heldIdle(3, 4.3), weight_shift: heldIdle(2.4, 9), finger_rub: heldIdle(2.1, 2.9) };
+  let previousMicro = null;
+  const pickMicro = (enhanced) => {
+    const entries = Object.entries(enhanced ? companionMicro : MICRO).filter(([name]) => !enhanced || name !== previousMicro), total = entries.reduce((s, [, m]) => s + m.weight, 0);
+    let r = random() * total;
+    for (const [name, m] of entries) {
+      if ((r -= m.weight) <= 0) return { name, m, start: time, dir: random() < 0.5 ? -1 : 1 };
+    }
+    return { name: entries[0][0], m: entries[0][1], start: time, dir: 1 };
+  };
+  return {
+    // Any real interaction: chat, gestures, expression changes, voice, gaze chord.
+    poke() {
+      lastHostActivity = time;
+      if (asleep > 0.5 || drowsy > 0.5) blinkAt(time);
+    },
+    // Seconds since the user's last keyboard/mouse input (host-provided, optional).
+    setUserIdle(seconds) {
+      if (Number.isFinite(seconds) && seconds >= 0) {
+        if (userIdle !== null && seconds < userIdle - 1) this.poke();
+        userIdle = seconds;
+      }
+    },
+    update(dt, ctx) {
+      time += dt;
+      const t = time;
+      if (ctx.emotion !== lastEmotion) {
+        if ((PROFILES[ctx.emotion] || {}).gasp) gasp = 1;
+        if (t - lastBlink > 2) blinkAt(t);
+        lastEmotion = ctx.emotion;
+      }
+      const target = { ...BASE, ...PROFILES[ctx.emotion] || {} };
+      for (const k of Object.keys(BASE)) profile[k] = ease(profile[k], target[k], dt, 0.6);
+      gasp = Math.max(0, gasp - dt / 1.2);
+      const night = hour() < 6;
+      const away = userIdle ?? (t - lastHostActivity) * 0.5;
+      const since = Math.min(away, t - lastHostActivity);
+      const drowsyLimit = drowsyAfter ?? (night ? 120 : 300), sleepLimit = sleepAfter ?? (night ? 360 : 720);
+      const canDoze = ctx.free;
+      const wantDrowsy = canDoze && since > drowsyLimit, wantSleep = canDoze && since > sleepLimit;
+      drowsy = ease(drowsy, wantDrowsy ? 1 : 0, dt, wantDrowsy ? 6 : 0.5);
+      asleep = ease(asleep, wantSleep ? 1 : 0, dt, wantSleep ? 8 : 0.6);
+      mode = asleep > 0.5 ? "asleep" : drowsy > 0.5 ? "drowsy" : "awake";
+      let nodOff = 0;
+      if (drowsy > 0.7 && asleep < 0.3 && !lidClosed) {
+        if (t >= nextNodOff && nodOffStart < 0) nodOffStart = t;
+        if (nodOffStart >= 0) {
+          const a = t - nodOffStart;
+          nodOff = a < 1.6 ? smooth(a / 1.6) : Math.max(0, 1 - (a - 1.6) / 0.25);
+          if (a >= 1.6 && a - dt < 1.6) blinkAt(t);
+          if (a > 1.85) {
+            nodOffStart = -1;
+            nextNodOff = t + 12 + random() * 13;
+          }
+        }
+      } else {
+        nodOffStart = -1;
+        nextNodOff = t + 12 + random() * 13;
+      }
+      const level = ctx.speaking ? ctx.audioLevel : 0;
+      fast = ease(fast, level, dt, 0.09);
+      slow = ease(slow, level, dt, 0.8);
+      talk = ease(talk, ctx.speaking ? 1 : 0, dt, 0.3);
+      const accent = Math.max(0, fast - slow);
+      if (ctx.speaking && accent > 0.14 && t - speechNodStart > 1.1) {
+        speechNodStart = t;
+        speechNodAmp = Math.min(1, accent * 3);
+        speechNods++;
+      }
+      const speechNod = t - speechNodStart < 0.4 ? Math.sin(Math.PI * (t - speechNodStart) / 0.4) * speechNodAmp : 0;
+      listen = ease(listen, ctx.listening ? 1 : 0, dt, 0.4);
+      if (!ctx.companionManaged && ctx.listening && t >= nextListenNod) {
+        listenNodStart = t;
+        nextListenNod = t + 2.5 + random() * 2.5;
+      }
+      const listenNod = t - listenNodStart < 0.7 ? Math.sin(Math.PI * (t - listenNodStart) / 0.7) : 0;
+      let pose = {};
+      if (micro) {
+        const u = (t - micro.start) / micro.m.duration;
+        if (u >= 1 || !ctx.free || drowsy > 0.3) micro = null;
+        else pose = micro.m.pose(u, micro.dir);
+      } else if (t >= nextMicro) {
+        if (ctx.free && drowsy < 0.3) {
+          micro = pickMicro(ctx.companionManaged);
+          previousMicro = micro.name;
+        }
+        nextMicro = t + 12 + random() * 23;
+      }
+      if (t >= nextBlink) {
+        blinkAt(t);
+        if (random() < 0.08 && !lidClosed) secondBlink = t + 0.32;
+        nextBlink = t + (4 + random() * 5) * (1 + 0.6 * drowsy);
+      }
+      if (secondBlink > 0 && t >= secondBlink) {
+        blinkAt(t);
+        secondBlink = -1;
+      }
+      if (lidClosed) {
+        blinkStart = -1;
+        secondBlink = -1;
+      }
+      const awake = 1 - 0.45 * drowsy - 0.55 * asleep;
+      const sustained = Math.max(0, awake * (pose.eye ?? 1) * (1 - nodOff * 0.9));
+      if (lidClosed ? sustained > 0.36 : sustained < 0.32) lidClosed = !lidClosed;
+      lid = ease(lid, lidClosed ? 0 : sustained, dt, 0.045);
+      const eye = Math.max(0, Math.min(blinkLid(t), 1) * lid);
+      const rate = profile.rate * (1 - 0.25 * drowsy - 0.15 * asleep);
+      breathPhase += dt * 1.25 * rate;
+      const depth = profile.depth * (1 + 0.2 * asleep);
+      const inhale = -Math.cos(breathPhase);
+      const sob = profile.tremor * Math.sin(t * 21) * (0.6 + 0.4 * Math.sin(t * 2.3));
+      const breath = clamp01(0.5 + 0.5 * depth * inhale + (pose.breath ?? 0) + 0.4 * gasp);
+      const shoulder = Math.max(-1, Math.min(1, 0.8 * depth * inhale + profile.shoulder + (pose.shoulder ?? 0) + sob + 0.5 * gasp - 0.2 * asleep));
+      const wander = talk * (1.4 * Math.sin(t * 0.6) + 0.8 * Math.sin(t * 1.1 + 1));
+      return {
+        mode,
+        eye,
+        breath,
+        shoulder,
+        blinking: blinkLid(t) < 1,
+        headX: profile.headX + (pose.headX ?? 0) + wander,
+        headY: profile.headY + (pose.headY ?? 0) - 3 * talk * speechNod + 3 * gasp + listen * 1.5 - 4 * listenNod * listen - 5 * drowsy - 4 * asleep - 9 * nodOff,
+        headZ: profile.headZ + (pose.headZ ?? 0) + talk * 1 * Math.sin(t * 0.5) + 3 * listen + 3 * drowsy + 2 * asleep,
+        eyeX: pose.eyeX ?? 0,
+        eyeY: (pose.eyeY ?? 0) - 0.15 * drowsy,
+        brow: 0.15 * talk * speechNod + 0.1 * listen,
+        status: {
+          mode,
+          drowsy: +drowsy.toFixed(2),
+          asleep: +asleep.toFixed(2),
+          lidClosed,
+          speechNods,
+          micro: micro?.name ?? null,
+          microAge: micro ? t - micro.start : 0,
+          microStart: micro?.start ?? null,
+          microDir: micro?.dir ?? 0,
+          userIdle,
+          talk: +talk.toFixed(2),
+          listen: +listen.toFixed(2)
+        }
+      };
+    }
+  };
+}
+
+// companion-controller.js
+var clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+var ramp = (a, b, t) => {
+  const x = clamp((t - a) / (b - a), 0, 1);
+  return x * x * (3 - 2 * x);
+};
+var span = (t, a, b, c, d) => ramp(a, b, t) * (1 - ramp(c, d, t));
+var follow = (from, to, dt, tau) => from + (to - from) * (1 - Math.exp(-dt / tau));
+var restActions = { rest_gaze: "glance", weight_shift: "weight_shift", finger_rub: "finger_rub" };
+var companionMotions = { comfort: 4.4, share_joy: 5.2, rest_gaze: 4.4, weight_shift: 9, finger_rub: 2.9 };
+function createCompanionController() {
+  let time = 0, state2 = "idle";
+  let eyeFocus = 0, headFocus = 0, eyeOffset = 0, headOffset = 0, eyelid = 0, lean = 0, leanGoal = 0;
+  let lastShift = null, lastShiftDir = 0, waitDue = null, waitStart = -10, thumb = 0;
+  let status = {};
+  let facial = { brow: 0, angle: 0, wide: 0, lid: 0 };
+  function onState(next) {
+    if (next === state2) return;
+    if (state2 === "responding" && next === "idle") waitDue = Math.random() < 0.42 ? time + 5 + Math.random() * 4 : null;
+    if (next !== "idle") {
+      waitDue = null;
+      waitStart = -10;
+    }
+    state2 = next;
+  }
+  function clear() {
+    state2 = "idle";
+    waitDue = null;
+    waitStart = -10;
+    eyeFocus = headFocus = eyeOffset = headOffset = eyelid = lean = leanGoal = thumb = 0;
+    lastShift = null;
+    facial = { brow: 0, angle: 0, wide: 0, lid: 0 };
+    status = {};
+  }
+  return {
+    onState,
+    clear,
+    get status() {
+      return status;
+    },
+    step(dt, ctx, get2, set2) {
+      onState(ctx.state);
+      time += dt;
+      const motion = ctx.action?.motion || "", age = ctx.action ? ctx.ordinaryTime - ctx.action.started_at : 0;
+      const explicit = restActions[motion], quiet = state2 === "idle" && !ctx.speaking && !ctx.action && !ctx.manual;
+      const awake = ctx.life.mode === "awake" && ctx.life.drowsy < 0.25;
+      let kind = explicit || (quiet && awake ? ctx.life.micro : null);
+      let u = explicit ? age : ctx.life.microAge || 0, dir = explicit ? ctx.action.look === "left" ? -1 : 1 : ctx.life.microDir || 1;
+      if (waitDue !== null && time >= waitDue) {
+        if (quiet && awake && !kind) waitStart = time;
+        waitDue = null;
+      }
+      if (!quiet || !awake) waitStart = -10;
+      if (!kind && time - waitStart < 2.9) {
+        kind = "finger_rub";
+        u = time - waitStart;
+      }
+      const listening = state2 === "listening", attentiveness = awake && listening;
+      eyeFocus = follow(eyeFocus, attentiveness && !ctx.manual ? 1 : 0, dt, 0.1);
+      headFocus = follow(headFocus, attentiveness && !ctx.manual ? 1 : 0, dt, 0.3);
+      const gaze = kind === "glance";
+      eyeOffset = follow(eyeOffset, gaze ? 0.46 * dir * span(u, 0, 0.2, 2.65, 3.08) : 0, dt, gaze ? 0.055 : 0.1);
+      headOffset = follow(headOffset, gaze ? 5.8 * dir * span(u, 0.24, 0.78, 2.91, 3.8) : 0, dt, 0.19);
+      eyelid = follow(eyelid, gaze ? 0.11 * span(u, 0.28, 0.7, 2.64, 3.22) : 0, dt, 0.12);
+      if (kind === "weight_shift") {
+        const token = explicit ? ctx.action.id : ctx.life.microStart;
+        if (lastShift !== token) {
+          lastShift = token;
+          if (!explicit && dir === lastShiftDir) dir = -dir;
+          leanGoal = dir;
+          lastShiftDir = dir;
+        }
+      } else if (!quiet || !awake) {
+        leanGoal = 0;
+        lastShift = null;
+      }
+      lean = follow(lean, leanGoal, dt, leanGoal === 0 ? 0.77 : 1.38);
+      const strength = ctx.action?.intensity ?? 0.75;
+      const care = motion === "comfort" ? strength : 0, joy = motion === "share_joy" ? strength : 0;
+      const soften = care * span(age, 0.2, 1.1, 3.02, 4.25);
+      const release = care * span(age, 0.78, 1.95, 2.96, 4.25);
+      const lift = joy * span(age, 0.22, 0.65, 1.38, 2.64);
+      const delight = joy * span(age, 0, 0.36, 0.7, 1.72);
+      const warm = joy * span(age, 0.53, 1.2, 3.1, 4.95);
+      const eyeLock = Math.max(eyeFocus * 0.9, soften * 0.8);
+      set2("ParamEyeBallX", get2("ParamEyeBallX") * (1 - eyeLock) + eyeOffset);
+      set2("ParamEyeBallY", get2("ParamEyeBallY") * (1 - eyeLock) + 0.045 * eyeFocus - 0.055 * soften);
+      set2("ParamAngleX", get2("ParamAngleX") * (1 - 0.56 * headFocus) + headOffset);
+      set2("ParamAngleY", get2("ParamAngleY") * (1 - 0.5 * headFocus) + 1.5 * headFocus - 2.8 * soften + 3.8 * delight);
+      set2("ParamAngleZ", get2("ParamAngleZ") - 0.85 * lean + 2.6 * soften - 2.15 * warm);
+      set2("ParamBodyAngleX", get2("ParamBodyAngleX") + 2.05 * lean);
+      set2("ParamBodyAngleZ", get2("ParamBodyAngleZ") + 2.75 * lean - 0.55 * soften);
+      set2("ParamShoulderY", get2("ParamShoulderY") - 0.115 * Math.abs(lean) - 0.36 * release + 0.32 * lift);
+      set2("ParamBreath", get2("ParamBreath") + 0.13 * care * span(age, 0.03, 0.36, 0.55, 1.24) - 0.18 * release + 0.09 * lift);
+      facial = { brow: 0.24 * soften + 0.26 * delight, angle: 0.15 * soften, wide: 0.28 * delight, lid: eyelid + 0.085 * soften };
+      if (motion === "share_joy") set2("ParamArmAction", 2 * span(age, 0.52, 1.82, 3.06, 4.95));
+      const desired = kind === "finger_rub" && awake ? span(u, 0.12, 0.85, 1, 1.64) + 0.48 * span(u, 1.48, 1.92, 2.02, 2.67) : 0;
+      thumb = follow(thumb, desired, dt, desired > thumb ? 0.06 : 0.08);
+      const allowThumb = (!ctx.action || motion === "finger_rub") && state2 === "idle" && !ctx.speaking && !ctx.manual && awake && Math.abs(get2("ParamArmAction")) < 1e-3;
+      if (allowThumb && thumb > 1e-3) set2("ParamArmAction", -15 - thumb);
+      else if (!allowThumb) thumb = 0;
+      status = {
+        listening,
+        releaseNodEnabled: false,
+        micro: kind || null,
+        eyeOffset: +eyeOffset.toFixed(4),
+        headOffset: +headOffset.toFixed(4),
+        lean: +lean.toFixed(4),
+        thumb: +thumb.toFixed(4),
+        comfort: +soften.toFixed(4),
+        joy: +warm.toFixed(4)
+      };
+    },
+    face(name, get2, set2) {
+      if (name === "cry" || name === "angry") return;
+      for (const id of ["ParamBrowLY", "ParamBrowRY"]) set2(id, get2(id) + facial.brow);
+      for (const id of ["ParamBrowAngleL", "ParamBrowAngleR"]) set2(id, get2(id) + facial.angle);
+      set2("ParamEyeWide", get2("ParamEyeWide") + facial.wide);
+      for (const id of ["ParamEyeLOpen", "ParamEyeROpen"]) set2(id, get2(id) * (1 - facial.lid));
+    }
+  };
+}
+function createFabricFollow() {
+  let last2 = null, root = 0, left = 0, right = 0, bow = 0, collar = 0;
+  return function apply(dt, get2, set2, reset) {
+    const yaw = get2("ParamAngleX"), pitch = get2("ParamAngleY"), roll = get2("ParamAngleZ");
+    const chest = get2("ParamBodyAngleZ"), shoulder = get2("ParamShoulderY");
+    const head = 0.8 * yaw + 0.42 * roll;
+    const goals = [head, head + 0.32 * pitch, head - 0.27 * pitch, 0.7 * chest + 0.2 * roll + 1.5 * shoulder, shoulder];
+    if (reset || last2 === null) {
+      [root, left, right, bow, collar] = goals;
+      last2 = true;
+      return;
+    }
+    root = follow(root, goals[0], dt, 0.115);
+    left = follow(left, goals[1], dt, 0.39);
+    right = follow(right, goals[2], dt, 0.47);
+    bow = follow(bow, goals[3], dt, 0.22);
+    collar = follow(collar, goals[4], dt, 0.16);
+    for (const [id, delta] of [
+      ["ParamHairFront", (root - head) * 0.035],
+      ["ParamHairBangL", (root - head) * 0.024],
+      ["ParamHairBangR", (root - head) * 0.021],
+      ["ParamHairSideL", (left - goals[1]) * 0.087],
+      ["ParamHairSideR", (right - goals[2]) * 0.081],
+      ["ParamHairBack", ((left + right) * 0.5 - head) * 0.039],
+      ["ParamBowSway", (bow - goals[3]) * 0.105]
+    ]) {
+      set2(id, clamp(get2(id) + delta, -0.6, 0.6));
+    }
+    set2("ParamCollarFollow", get2("ParamCollarFollow") + 0.085 * collar + 9e-3 * pitch);
+  };
+}
+
+// worry-idle.js
+function createWorryIdle() {
+  let strength = null, consumed = false, away = 3, quiet = 0, worriedFor = 0;
+  function reset() {
+    strength = null;
+    consumed = false;
+    away = 3;
+    quiet = worriedFor = 0;
+  }
+  return {
+    reset,
+    select(motion, intensity) {
+      strength = intensity;
+      if (["worry_rub", "comfort", "hug"].includes(motion)) consumed = true;
+    },
+    afterReply() {
+      if (consumed || (strength === null ? worriedFor < 11 : strength < 0.78)) return false;
+      strength = strength ?? 0.78;
+      quiet = 0;
+      return true;
+    },
+    tick(dt, worried, free) {
+      if (!worried) {
+        quiet = 0;
+        away += dt;
+        if (away >= 2.5) reset();
+        return false;
+      }
+      away = 0;
+      worriedFor += dt;
+      quiet = free ? quiet + dt : 0;
+      if (consumed || !free || strength !== null && strength < 0.78 || quiet < (strength === null ? 11 : 2.6)) return false;
+      consumed = true;
+      return true;
+    }
+  };
+}
+function rubRelease(arm) {
+  return releaseSteps(arm <= -18.4 && arm >= -19.6 ? [[arm, -19, 0.28]] : []);
+}
+function hugRelease(arm) {
+  if (arm > -21) return releaseSteps([]);
+  const travel = Math.max(0, -arm - 21);
+  const legs = [];
+  if (travel > 1) legs.push([arm, -22, 0.22 + 0.23 * (travel - 1)]);
+  const remaining = Math.min(travel, 1);
+  if (remaining > 0) legs.push([-21 - remaining, -21, 0.75 * remaining]);
+  return releaseSteps(legs);
+}
+function releaseSteps(legs) {
+  let time = 0;
+  return function step(dt) {
+    time += dt;
+    while (legs.length) {
+      const [from, to, span2] = legs[0];
+      if (time < span2) {
+        const t = time / span2;
+        return from + (to - from) * t * t * (3 - 2 * t);
+      }
+      time -= span2;
+      legs.shift();
+    }
+    return null;
+  };
+}
+
+// hug-hand-hold.js
+function createHugHandHold(model, spec, readArm, writeArm) {
+  if (!spec) return null;
+  const previous = readArm();
+  const layers = [];
+  const ease2 = (x) => {
+    const u = Math.max(0, Math.min(1, x));
+    return u * u * (3 - 2 * u);
+  };
+  try {
+    writeArm(spec.holdArm);
+    model.update();
+    for (let i = 0; i < model.getDrawableCount(); i++) {
+      if (!spec.drawables.includes(model.getDrawableId(i).getString())) continue;
+      const rest = model.getDrawableVertices(i).slice();
+      const uv = model.getDrawableVertexUvs(i);
+      const ys = uv.filter((_, k) => k % 2 === 1);
+      const lo = Math.min(...ys), hi = Math.max(...ys);
+      if (!(hi > lo)) continue;
+      let top = 0, bottom = 0, nt = 0, nb = 0;
+      for (let j = 0; j < ys.length; j++) {
+        const u = (ys[j] - lo) / (hi - lo);
+        if (u < 0.15) {
+          top += rest[j * 2 + 1];
+          nt++;
+        }
+        if (u > 0.85) {
+          bottom += rest[j * 2 + 1];
+          nb++;
+        }
+      }
+      const topAtLo = top / nt > bottom / nb;
+      const weight = ys.map((y) => ease2(((topAtLo ? y - lo : hi - y) / (hi - lo) - 0.06) / 0.39));
+      const root = [];
+      for (let j = 0; j < weight.length; j++) if (weight[j] === 0) root.push(2 * j);
+      const pivot = center(rest, root);
+      layers.push({ i, rest, weight, root, pivot });
+    }
+  } finally {
+    writeArm(previous);
+    model.update();
+  }
+  const follow2 = spec.speechFollow;
+  const span2 = layers.length === 2 ? Math.hypot(
+    layers[1].pivot.x - layers[0].pivot.x,
+    layers[1].pivot.y - layers[0].pivot.y
+  ) : 0;
+  const reach = (follow2?.maxShiftShoulderRatio || 0) * span2;
+  const angle = (follow2?.maxRotationDegrees || 0) * Math.PI / 180;
+  const enabled = span2 > 0 && follow2?.lagSeconds > 0 && (reach > 0 || angle > 0);
+  let gate = 0, linger = 0, shiftX = 0, shiftY = 0, tilt = 0;
+  return (arm, dt, level) => {
+    const blend = ease2((arm - spec.blendStartArm) / (spec.holdArm - spec.blendStartArm));
+    if (!blend) {
+      gate = linger = shiftX = shiftY = tilt = 0;
+      return;
+    }
+    if (enabled) {
+      if (level > 0.035 && blend > 0.995) {
+        linger = 0.14;
+        gate = Math.min(1, gate + dt / 0.26);
+      } else {
+        gate = Math.max(0, gate - Math.max(0, dt - linger) / 0.46);
+        linger = Math.max(0, linger - dt);
+      }
+      if (gate > 0) {
+        const [a, b] = layers;
+        const p = center(model.getDrawableVertices(a.i), a.root);
+        const q = center(model.getDrawableVertices(b.i), b.root);
+        const dx = (p.x - a.pivot.x + q.x - b.pivot.x) * 0.5, dy = (p.y - a.pivot.y + q.y - b.pivot.y) * 0.5;
+        const sx = b.pivot.x - a.pivot.x, sy = b.pivot.y - a.pivot.y, ux = q.x - p.x, uy = q.y - p.y;
+        const roll = Math.atan2(sx * uy - sy * ux, sx * ux + sy * uy);
+        const lag = -Math.expm1(-dt / follow2.lagSeconds);
+        const targetX = reach > 0 ? reach * Math.tanh(dx / reach) : 0;
+        const targetY = reach > 0 ? reach * Math.tanh(dy / reach) : 0;
+        const targetTilt = angle > 0 ? angle * Math.tanh((roll + 0.45 * dx / span2) / angle) : 0;
+        shiftX += (targetX - shiftX) * lag;
+        shiftY += (targetY - shiftY) * lag;
+        tilt += (targetTilt - tilt) * lag;
+      } else {
+        shiftX = shiftY = tilt = 0;
+      }
+    }
+    const amount = 5 * ease2(gate);
+    const sin = Math.sin(amount * tilt), cosDelta = Math.cos(amount * tilt) - 1;
+    for (const { i, rest, weight, pivot } of layers) {
+      const vertices = model.getDrawableVertices(i);
+      for (let j = 0; j < weight.length; j++) {
+        const k = j * 2, a = blend * weight[j];
+        if (a === 0) continue;
+        const x = rest[k] - pivot.x, y = rest[k + 1] - pivot.y;
+        const tx = rest[k] + amount * shiftX + cosDelta * x - sin * y;
+        const ty = rest[k + 1] + amount * shiftY + sin * x + cosDelta * y;
+        vertices[k] = a === 1 ? tx : vertices[k] + a * (tx - vertices[k]);
+        vertices[k + 1] = a === 1 ? ty : vertices[k + 1] + a * (ty - vertices[k + 1]);
+      }
+    }
+  };
+}
+function center(vertices, indices) {
+  let x = 0, y = 0;
+  for (const k of indices) {
+    x += vertices[k];
+    y += vertices[k + 1];
+  }
+  return { x: x / indices.length, y: y / indices.length };
+}
+
+// eye-swap.js
+function createEyeSwap({ model, params: params2, eyes = ["ParamEyeLOpen", "ParamEyeROpen"] }) {
+  const reset = () => {
+    for (const p of params2) model.setParameterValueByIndex(p.index, p.default);
+  };
+  const count = model.getDrawableCount(), entries = /* @__PURE__ */ new Map();
+  for (const id of eyes) {
+    const p = params2.find((x) => x.id === id);
+    if (!p) continue;
+    const lo = new Float32Array(count).fill(Infinity), hi = new Float32Array(count).fill(-Infinity);
+    for (let v = 0; v <= 1.0001; v += 0.02) {
+      reset();
+      model.setParameterValueByIndex(p.index, v);
+      model.update();
+      for (let d = 0; d < count; d++) {
+        const o = model.getDrawableOpacity(d);
+        if (o < lo[d]) lo[d] = o;
+        if (o > hi[d]) hi[d] = o;
+      }
+    }
+    for (let d = 0; d < count; d++) if (hi[d] - lo[d] > 0.05) entries.set(d, { drawable: d, min: lo[d], max: hi[d] });
+  }
+  reset();
+  model.update();
+  const list = [...entries.values()];
+  const eyeIndex = eyes.map((id) => params2.find((x) => x.id === id)?.index).filter((i) => i !== void 0);
+  return {
+    drawables: list.map((e) => model.getDrawableId(e.drawable).getString()),
+    // Call right after model.update(). Only inside the ghost range of eye openness; below it
+    // the closed line keeps the model's own fade. Hysteresis stops a drawable whose opacity
+    // sits near the midpoint from flipping every frame (flicker).
+    apply() {
+      const open = Math.min(...eyeIndex.map((i) => model.getParameterValueByIndex(i)));
+      const ops = model._model.drawables.opacities;
+      const active = open > 0.08 && open < 0.32;
+      for (const e of list) {
+        const o = ops[e.drawable], u = (o - e.min) / (e.max - e.min);
+        if (!active || u <= 0.01 || u >= 0.99) {
+          e.shown = u >= 0.5;
+          continue;
+        }
+        if (e.shown === void 0) e.shown = u >= 0.5;
+        else if (e.shown && u < 0.4) e.shown = false;
+        else if (!e.shown && u > 0.6) e.shown = true;
+        ops[e.drawable] = e.shown ? e.max : e.min;
+      }
+    }
+  };
+}
+
+// mouth-mask-layout.js
+function mouthMaskBufferCount(model) {
+  const ids = new Set(Array.from({ length: model.getDrawableCount() }, (_, i) => model.getDrawableId(i).getString()));
+  return ids.has("ArtMesh_angry_innerMask") && ids.has("ArtMesh_laugh_innerMask") ? 2 : 1;
+}
+function preserveMouthMaskLayout(renderer, model) {
+  if (mouthMaskBufferCount(model) === 1) return false;
+  const manager = renderer._drawableClippingManager;
+  const contexts = manager?._clippingContextListForMask;
+  if (!Array.isArray(contexts) || manager.getRenderTextureCount() !== 2)
+    throw Error("Unexpected v007 mouth clipping layout");
+  const names = Array.from({ length: model.getDrawableCount() }, (_, i) => model.getDrawableId(i).getString());
+  const ids = new Set(["angry", "laugh", "surprised", "cry"].map((name) => "ArtMesh_" + name + "_innerMask").filter((id) => names.includes(id)));
+  const mouth2 = contexts.filter((context) => {
+    const mask = Array.from(context._clippingIdList || []);
+    return mask.length === 1 && ids.has(names[mask[0]]);
+  });
+  if (mouth2.length !== ids.size || ids.size > 4) throw Error("Mouth clipping context count does not match the model");
+  const legacy = contexts.filter((context) => !mouth2.includes(context));
+  const original = manager.setupLayoutBounds;
+  manager.setupLayoutBounds = function() {
+    const count = this._renderTextureCount;
+    this._clippingContextListForMask = legacy;
+    this._renderTextureCount = 1;
+    try {
+      original.call(this, legacy.filter((context) => context._isUsing).length);
+    } finally {
+      this._clippingContextListForMask = contexts;
+      this._renderTextureCount = count;
+    }
+    mouth2.forEach((context) => {
+      const channel = ["ArtMesh_angry_innerMask", "ArtMesh_laugh_innerMask", "ArtMesh_surprised_innerMask", "ArtMesh_cry_innerMask"].indexOf(names[context._clippingIdList[0]]);
+      context._layoutChannelIndex = channel;
+      context._bufferIndex = 1;
+      Object.assign(context._layoutBounds, { x: 0, y: 0, width: 1, height: 1 });
+    });
+  };
+  return true;
+}
+
+// main.ts
 var PetModel = class extends CubismUserModel {
   physics(dt, reset) {
     if (!this._physics) return;
@@ -14325,7 +15216,122 @@ var manual = { active: false, x: 0, y: 0, at: 0 };
 var manualWeight = 0;
 var gestureWeight = 0;
 var gestureTarget = [0, 0];
-var capabilities = { expressions: [], motions: ["none", "nod", "shake", "blink"], looks: Object.keys(looks), actions: ["sing"], unsupported: ["head_pat", "cheek_poke", "hug", "shoulder_pat", "wave"] };
+var bodyFollowX = 0;
+var bodyFollowZ = 0;
+var secondary = null;
+var holdHugHands = null;
+var headRange = {};
+var life = null;
+var lifeOut = null;
+var armValue = 0;
+var nativeMotions = /* @__PURE__ */ new Map();
+var worryIdle = createWorryIdle();
+var nativeManager = null;
+var nativeArm = 0;
+var returning = null;
+var worryRestUntil = 0;
+var companion = null;
+var fabric = null;
+var speechEngage = 0;
+var chibiGestures = false;
+var leftWave = null;
+var chibiRelease = null;
+var hopSquash = 0;
+var chibiChannels = ["ParamArmAction", "ParamArmRaise", "ParamHandSwing", "ParamChibiToe", "ParamChibiJump"];
+function leaveChibiPose() {
+  if (!chibiGestures || !action || !nativeMotions.has(action.motion)) return;
+  chibiRelease = { pose: Object.fromEntries(chibiChannels.map((id) => [id, get(id)])), age: 0 };
+}
+function blendChibiExit(dt) {
+  if (!chibiRelease) return;
+  const old = chibiRelease.pose;
+  const t = Math.min(1, (chibiRelease.age += dt) / 0.3);
+  const ease2 = (v) => v * v * (3 - 2 * v);
+  const weight = 1 - ease2(t);
+  const differentHands = old.ParamArmRaise > 0.01 && old.ParamArmAction !== get("ParamArmAction");
+  for (const id of chibiChannels) {
+    if (id === "ParamArmAction") {
+      if (differentHands && t < 0.5) set(id, old[id]);
+      continue;
+    }
+    if (id === "ParamArmRaise" && differentHands) {
+      set(id, t < 0.5 ? old[id] * (1 - ease2(2 * t)) : get(id) * ease2(2 * t - 1));
+    } else set(id, get(id) * (1 - weight) + old[id] * weight);
+  }
+  if (t >= 1) chibiRelease = null;
+}
+function beginAction(id, p, origin) {
+  nativeManager = null;
+  returning = null;
+  leaveChibiPose();
+  const clip = p.motion === "wave" && p.look === "left" && leftWave ? leftWave : nativeMotions.get(p.motion);
+  let seconds = Math.max(p.hold_ms / 1e3, MOTION_SECONDS[p.motion]);
+  if (clip) {
+    armValue = nativeArm = 0;
+    seconds = clip.getDuration();
+    nativeManager = new CubismMotionManager();
+    nativeManager.startMotionPriority(clip, false, 3);
+    nativeManager.updateMotion(user.getModel(), 0);
+  }
+  action = { id, ...p, origin, started_at: ordinaryTime, ends_at: ordinaryTime + seconds };
+}
+function releaseHands() {
+  if (action?.motion !== "worry_rub" && action?.motion !== "hug") return;
+  returning = action.motion === "hug" ? hugRelease(nativeArm) : rubRelease(nativeArm);
+  nativeManager = null;
+  armValue = 0;
+  lastAction = { ...action, status: "cancelled" };
+  action = null;
+  revision++;
+}
+function captureSongStart() {
+  worryRestUntil = 0;
+  returning = null;
+  nativeManager = null;
+  if (action && nativeMotions.has(action.motion)) {
+    if (chibiGestures) {
+      for (const id of chibiChannels) set(id, 0);
+      chibiRelease = null;
+      hopSquash = 0;
+    }
+    lastAction = { ...action, status: "cancelled" };
+    action = null;
+    set("ParamArmAction", 0);
+    armValue = 0;
+  }
+  if (companion) {
+    companion.clear();
+    if (get("ParamArmAction") <= -15 || action && Object.hasOwn(companionMotions, action.motion)) {
+      set("ParamArmAction", 0);
+      armValue = 0;
+      if (action) {
+        lastAction = { ...action, status: "cancelled" };
+        action = null;
+      }
+    }
+  }
+  return capture();
+}
+var shapeTarget = null;
+var shapeNow = [0, 0];
+var shapeWeight = 0;
+var eyeSwap = null;
+var MOTION_SECONDS = { none: 0, nod: 2, shake: 2, blink: 2, tilt: 2, look_away: 2.4, wink: 0.8, sigh: 3.4, hands_fold: 2.6, hands_clasp: 2.6, hands_pray: 2.6 };
+var ARM_POSES = { hands_fold: 1, hands_clasp: 2, hands_pray: 3 };
+var holdEnvelope = (a, d, rise, fall) => {
+  const s = (x) => {
+    x = Math.max(0, Math.min(1, x));
+    return x * x * (3 - 2 * x);
+  };
+  return s(a / rise) * s((d - a) / fall);
+};
+var softLimit = (v, lo, hi) => {
+  const L = v < 0 ? -lo : hi, a = Math.abs(v), k = 0.8 * L;
+  if (a <= k) return v;
+  const r = L - k;
+  return Math.sign(v) * (k + r * Math.tanh((a - k) / r));
+};
+var capabilities = { expressions: [], motions: Object.keys(MOTION_SECONDS), looks: Object.keys(looks), actions: ["sing"], sing_commands: ["start", "stop"], unsupported: ["head_pat", "cheek_poke", "hug", "shoulder_pat", "wave"] };
 var get = (id) => {
   const p = paramById.get(id);
   return p ? user.getModel().getParameterValueByIndex(p.index) : 0;
@@ -14336,6 +15342,10 @@ var set = (id, v) => {
 };
 var capture = () => Object.fromEntries(params.map((p) => [p.id, get(p.id)]));
 var busy = () => singer && singer.state !== "idle";
+function startMusic() {
+  singPose = captureSongStart();
+  singer.start(300);
+}
 function report() {
   return {
     ok: ready,
@@ -14351,10 +15361,12 @@ function report() {
     expression_owner: replySelected ? "reply" : state === "thinking" ? "thinking" : "base",
     action: action ? { ...action, status: "running" } : lastAction,
     singing: singer ? { ...singer.status, active: busy(), music_bound: musicActive, reply_bound: singReplyBound, audio_provided: false, queue_policy: "reject" } : null,
+    companion: companion?.status ?? null,
     thought: thought?.state,
     eye_transition: emotion?.eyeTransitionState,
     mouse_gaze: { active: !busy() && manual.active && performance.now() - manual.at < 350, weight: manualWeight, x: manual.x, y: manual.y },
     idle: { motion: "gentle", playing: !busy() && !action },
+    life: lifeOut?.status ?? null,
     parameters: ready ? capture() : {},
     model: ready ? { parameters: params.length, drawables: user.getModel().getDrawableCount() } : null
   };
@@ -14368,10 +15380,23 @@ function command(c) {
       scheduleFrame();
       return;
     }
+    if (c.type === "presence") {
+      life?.setUserIdle(Number(p.idle_seconds));
+      return;
+    }
+    if (["emotion", "perform", "sing", "reset", "state"].includes(c.type) || c.type === "mouse_gaze" && p.active || c.type === "audio" && p.playing) life?.poke();
     if (c.type === "status") {
       pending.push({ id: c.id, status: "observed" });
       return;
     }
+    if (c.type === "reply_rest") {
+      if (nativeMotions.has("worry_rub") && p.expression === "worry" && state === "idle" && baseEmotion === "smile") {
+        if (action?.motion === "worry_rub") worryRestUntil = action.ends_at;
+        else if (worryIdle.afterReply()) worryRestUntil = ordinaryTime + 19;
+      }
+      return;
+    }
+    if (c.type === "emotion" || c.type === "perform" || c.type === "reset" || c.type === "state" && p.state !== "idle" || c.type === "audio" && p.playing || c.type === "mouse_gaze" && p.active) worryRestUntil = 0;
     if (c.type === "opacity") {
       if (!Number.isFinite(p.value) || p.value < 0 || p.value > 1) throw Error("Invalid opacity");
       opacity = p.value;
@@ -14379,19 +15404,38 @@ function command(c) {
       return;
     }
     if (c.type === "music_state") {
+      const wasPlaying = musicActive;
       musicActive = !!p.playing;
       singReplyBound = false;
-      if (!musicActive) singer.stop();
+      if (musicActive) {
+        if (!busy()) startMusic();
+      } else if (p.finished === true) {
+        if (wasPlaying) singer.finishSong();
+      } else singer.stop(p.finished === false);
       return;
     }
     if (c.type === "audio") {
       audioLevel = Math.max(0, Math.min(1, Number(p.level) || 0));
       speaking = !!p.playing;
       audioAt = performance.now();
+      if (Array.isArray(p.shape) && p.shape.length === 2 && p.shape.every((v) => Number.isFinite(v))) shapeTarget = [Math.max(-1, Math.min(1, p.shape[0])), Math.max(-1, Math.min(1, p.shape[1]))];
+      else shapeTarget = null;
       return;
     }
     if (c.type === "state") {
       state = p.state;
+      companion?.onState(state);
+      if ((state === "listening" || state === "thinking") && chibiGestures && action && nativeMotions.has(action.motion)) {
+        leaveChibiPose();
+        lastAction = { ...action, status: "cancelled" };
+        action = null;
+        nativeManager = null;
+      }
+      if (state === "listening" || state === "thinking" || state !== "idle" && action?.origin === "idle") releaseHands();
+      if (state === "listening" && companion && action && Object.hasOwn(companionMotions, action.motion)) {
+        lastAction = { ...action, status: "cancelled" };
+        action = null;
+      }
       if (state === "thinking") {
         replySelected = false;
         if (action) {
@@ -14416,25 +15460,36 @@ function command(c) {
       return;
     }
     if (c.type === "sing") {
-      if (!["start", "stop"].includes(p.command)) throw Error("Singing command must be start or stop");
-      if (p.command === "start") {
+      if (!capabilities.sing_commands.includes(p.command)) throw Error("The active model does not support this singing command");
+      if (p.command !== "stop") {
         if (busy()) throw Error("Singing is already active; request rejected, not queued");
-        const duration = p.duration_seconds ?? 16;
-        if (!Number.isFinite(duration) || duration < 1 || duration > 300) throw Error("Singing duration must be 1..300 seconds");
-        singReplyBound = p.reply_bound === true;
-        singPose = capture();
-        singer.start(singReplyBound ? 300 : duration);
+        if (p.command === "start") {
+          const duration = p.duration_seconds ?? 16;
+          if (!Number.isFinite(duration) || duration < 1 || duration > 300) throw Error("Singing duration must be 1..300 seconds");
+          singReplyBound = p.reply_bound === true;
+          singPose = captureSongStart();
+          singer.start(singReplyBound ? 300 : duration);
+        } else {
+          singReplyBound = false;
+          singPose = captureSongStart();
+          singer.play(p.command);
+        }
       } else {
         singer.stop();
         singReplyBound = false;
       }
       revision++;
-      pending.push({ id: c.id, status: p.command === "start" ? "started" : "stopping" });
+      pending.push({ id: c.id, status: p.command === "stop" ? "stopping" : "started" });
       return;
     }
     if (c.type === "reset") {
+      leaveChibiPose();
       if (action) lastAction = { ...action, status: "cancelled" };
       action = null;
+      returning = null;
+      nativeManager = null;
+      worryIdle.reset();
+      companion?.clear();
       baseEmotion = "neutral";
       state = "idle";
       replySelected = false;
@@ -14448,7 +15503,8 @@ function command(c) {
     if (busy()) throw Error("Singing owns the model; stop singing before another action");
     if (!capabilities.expressions.includes(p.expression) || !capabilities.motions.includes(p.motion) || !(p.look in looks) || !Number.isFinite(p.intensity) || p.intensity < 0 || p.intensity > 1 || !Number.isInteger(p.hold_ms) || p.hold_ms < 300 || p.hold_ms > 8e3) throw Error("Invalid semantic command");
     if (action) lastAction = { ...action, status: "cancelled" };
-    action = { id: c.id, ...p, started_at: ordinaryTime, ends_at: ordinaryTime + Math.max(p.hold_ms / 1e3, p.motion === "none" ? 0 : 2) };
+    beginAction(c.id, p, "command");
+    if (p.expression === "worry") worryIdle.select(p.motion, p.intensity);
     baseEmotion = p.expression;
     replySelected = true;
     revision++;
@@ -14458,36 +15514,59 @@ function command(c) {
   }
 }
 function updateMotion(dt) {
-  if (musicActive && !busy()) {
-    singPose = capture();
-    singer.start(300);
-  }
   if (busy()) {
+    speechEngage = 0;
     for (const [id, v] of Object.entries(singPose)) set(id, v);
-    singer.update(dt, musicActive);
+    const remaining = singer.update(dt, musicActive);
+    if (musicActive && !busy()) {
+      startMusic();
+      singer.update(remaining, true);
+    }
+    set("ParamCollarFollow", (get("ParamAngleX") - get("ParamBodyAngleX")) / 20);
     return;
   }
   ordinaryTime += dt;
   if (action && ordinaryTime >= action.ends_at) {
+    if (action.motion === "worry_rub") worryRestUntil = 0;
     lastAction = { ...action, status: "completed" };
     action = null;
     revision++;
   }
   const t = ordinaryTime, smoothing = 1 - Math.exp(-dt / 0.16);
-  set("ParamBreath", 0.35 - 0.3 * Math.cos(t * 1.25));
-  set("ParamShoulderY", 0.12 * Math.sin(t * 1.25));
-  set("ParamAngleX", 3 * Math.sin(t * 0.55));
-  set("ParamAngleY", 1.8 * Math.sin(t * 0.41));
-  set("ParamAngleZ", 0.65 * Math.sin(t * 0.65));
+  const manualActive = manual.active && performance.now() - manual.at < 350;
+  const name = state === "thinking" && !replySelected ? "thinking" : ordinaryTime < worryRestUntil ? "worry" : baseEmotion;
+  const talking = speaking && performance.now() - audioAt < 250;
+  lifeOut = life.update(dt, {
+    companionManaged: !!companion,
+    emotion: name,
+    speaking: talking,
+    audioLevel,
+    listening: state === "listening",
+    free: state === "idle" && !talking && !action && !manualActive
+  });
+  const awake = lifeOut.status.mode === "awake" && lifeOut.status.drowsy < 0.25;
+  const quiet = state === "idle" && !talking && !manualActive && awake;
+  if (action?.origin === "idle" && (!quiet || name !== "worry")) releaseHands();
+  if (nativeMotions.has("worry_rub") && worryIdle.tick(dt, name === "worry", quiet && !action && !returning)) {
+    beginAction("idle-worry-" + ++revision, { motion: "worry_rub", expression: "worry", look: "center", intensity: 0.82, hold_ms: 300 }, "idle");
+  }
+  const authored = !!action && nativeMotions.has(action.motion);
+  set("ParamBreath", lifeOut.breath);
+  set("ParamShoulderY", lifeOut.shoulder);
+  const drift = companion && !authored ? 0.55 : 1;
+  set("ParamAngleX", 3 * drift * Math.sin(t * 0.55) + lifeOut.headX);
+  set("ParamAngleY", 1.8 * drift * Math.sin(t * 0.41) + lifeOut.headY);
+  set("ParamAngleZ", 0.65 * drift * Math.sin(t * 0.65) + lifeOut.headZ);
   set("ParamBodyAngleX", 1.3 * Math.sin(t * 0.6));
-  const b = Math.abs(t % 4.2 - 3.9), blink = Math.min(1, b / 0.13);
-  set("ParamEyeLOpen", blink);
-  set("ParamEyeROpen", blink);
+  set("ParamEyeLOpen", lifeOut.eye);
+  set("ParamEyeROpen", lifeOut.eye);
+  set("ParamBrowLY", lifeOut.brow);
+  set("ParamBrowRY", lifeOut.brow);
   gestureWeight += ((action?.intensity ?? 0) - gestureWeight) * smoothing;
   const target = looks[action?.look || "center"];
   for (let i = 0; i < 2; i++) gestureTarget[i] += (target[i] - gestureTarget[i]) * smoothing;
-  set("ParamEyeBallX", gestureTarget[0] * gestureWeight);
-  set("ParamEyeBallY", gestureTarget[1] * gestureWeight);
+  set("ParamEyeBallX", gestureTarget[0] * gestureWeight + lifeOut.eyeX);
+  set("ParamEyeBallY", gestureTarget[1] * gestureWeight + lifeOut.eyeY);
   set("ParamAngleX", get("ParamAngleX") + gestureTarget[0] * 9 * gestureWeight);
   set("ParamAngleY", get("ParamAngleY") + gestureTarget[1] * 7 * gestureWeight);
   if (action) {
@@ -14499,18 +15578,104 @@ function updateMotion(dt) {
       set("ParamEyeLOpen", lid);
       set("ParamEyeROpen", lid);
     }
+    const held = t - action.started_at, span2 = action.ends_at - action.started_at, k2 = action.intensity;
+    const dir = action.look === "left" ? -1 : 1, env = holdEnvelope(held, span2, 0.4, 0.5);
+    if (action.motion === "tilt") {
+      set("ParamAngleZ", get("ParamAngleZ") + 8 * dir * env * k2);
+      set("ParamAngleX", get("ParamAngleX") + 3 * dir * env * k2);
+    }
+    if (action.motion === "look_away") {
+      set("ParamAngleX", get("ParamAngleX") - 11 * dir * env * k2);
+      set("ParamAngleZ", get("ParamAngleZ") + 4 * dir * env * k2);
+      set("ParamAngleY", get("ParamAngleY") - 2 * env * k2);
+      set("ParamEyeBallX", get("ParamEyeBallX") - 0.3 * dir * env);
+      set("ParamEyeBallY", get("ParamEyeBallY") - 0.15 * env);
+    }
+    if (action.motion === "wink" && held < 0.5) {
+      const lid = 1 - holdEnvelope(held, 0.5, 0.12, 0.2), eye = dir < 0 ? "ParamEyeLOpen" : "ParamEyeROpen";
+      set(eye, get(eye) * lid);
+      set("ParamAngleZ", get("ParamAngleZ") + 3 * dir * (1 - lid) * k2);
+    }
+    if (action.motion === "sigh" && held < 3.4) {
+      const s = sighPose(held / 3.4);
+      set("ParamBreath", get("ParamBreath") + (s.breath ?? 0) * k2);
+      set("ParamShoulderY", get("ParamShoulderY") + (s.shoulder ?? 0) * k2);
+      set("ParamAngleY", get("ParamAngleY") + (s.headY ?? 0) * k2);
+      for (const id of ["ParamEyeLOpen", "ParamEyeROpen"]) set(id, get(id) * (1 - (1 - (s.eye ?? 1)) * k2));
+    }
   }
-  const manualActive = manual.active && performance.now() - manual.at < 350;
+  const armTarget = action && !authored && ARM_POSES[action.motion] ? ARM_POSES[action.motion] * holdEnvelope(t - action.started_at, action.ends_at - action.started_at, 0.8, 0.8) : 0;
+  armValue += (armTarget - armValue) * (1 - Math.exp(-dt / 0.18));
+  if (armValue > 1e-3) set("ParamArmAction", armValue);
+  if (authored) {
+    nativeManager?.updateMotion(user.getModel(), dt);
+    nativeArm = get("ParamArmAction");
+    if (action.motion === "hug") {
+      const relaxed = 1 - 0.22 * holdEnvelope(t - action.started_at - 2.5, 3.1, 0.9, 1);
+      for (const id of ["ParamEyeLOpen", "ParamEyeROpen"]) set(id, get(id) * relaxed);
+    }
+  } else {
+    nativeManager = null;
+    if (returning) {
+      const v = returning(dt);
+      if (v === null) returning = null;
+      else set("ParamArmAction", v);
+    }
+  }
+  if (chibiGestures) {
+    blendChibiExit(dt);
+    const age = action?.motion === "happy_hop" ? t - action.started_at : -1;
+    const bump2 = (x, width) => x > 0 && x < width ? Math.sin(Math.PI * x / width) ** 2 : 0;
+    const target2 = 0.03 * bump2(age, 0.38) + 0.025 * bump2(age - 0.65, 0.29);
+    hopSquash += (target2 - hopSquash) * (1 - Math.exp(-dt / 0.025));
+  }
   manualWeight += ((manualActive ? 1 : 0) - manualWeight) * (1 - Math.exp(-dt / (manualActive ? 0.12 : 0.25)));
   for (const [id, v] of Object.entries({ ParamEyeBallX: manual.x * 0.65, ParamEyeBallY: manual.y * 0.4, ParamAngleX: manual.x * 16, ParamAngleY: manual.y * 10, ParamAngleZ: 0 })) set(id, get(id) * (1 - manualWeight) + v * manualWeight);
-  const name = state === "thinking" && !replySelected ? "thinking" : baseEmotion;
   emotion.setEmotion(name);
   if (state === "thinking" && !replySelected && thought && !thought.state.running) thought.start();
   thought?.update(dt);
+  if (companion && !authored && !returning) {
+    companion.step(dt, { state, action, ordinaryTime, manual: manualActive, speaking: talking, life: lifeOut.status }, get, set);
+    if (action?.motion === "share_joy") armValue = get("ParamArmAction");
+  } else if (companion) {
+    companion.clear();
+  }
   emotion.update(dt);
-  const targetMouth = speaking ? performance.now() - audioAt < 250 ? audioLevel : 0 : emotion.restMouthOpen;
-  mouth += (targetMouth - mouth) * (1 - Math.exp(-dt / (speaking ? 0.045 : 0.1)));
-  set("ParamMouthOpenY", mouth);
+  if (!authored) companion?.face(name, get, set);
+  for (const [id, [lo, hi]] of Object.entries(headRange)) set(id, softLimit(get(id), lo, hi));
+  const follow2 = 1 - Math.exp(-dt / 0.3);
+  const limit = (v) => Math.max(-6, Math.min(6, v));
+  bodyFollowX += (get("ParamAngleX") * 0.4 - bodyFollowX) * follow2;
+  bodyFollowZ += (get("ParamAngleZ") * 0.6 + get("ParamAngleX") * 0.2 - bodyFollowZ) * follow2;
+  set("ParamBodyAngleX", limit(get("ParamBodyAngleX") + bodyFollowX));
+  set("ParamBodyAngleZ", limit(get("ParamBodyAngleZ") + bodyFollowZ + 0.6 * Math.sin(t * 0.37)));
+  set("ParamCollarFollow", (get("ParamAngleX") - get("ParamBodyAngleX")) / 20);
+  const fresh = speaking && performance.now() - audioAt < 250;
+  const targetMouth = speaking ? fresh ? audioLevel : 0 : emotion.restMouthOpen;
+  mouth += (targetMouth - mouth) * (1 - Math.exp(-dt / (speaking ? targetMouth > mouth ? 0.018 : 0.055 : 0.1)));
+  const useShape = fresh && !!shapeTarget;
+  shapeWeight += ((useShape ? 1 : 0) - shapeWeight) * (1 - Math.exp(-dt / (useShape ? 0.08 : 0.15)));
+  for (let i = 0; i < 2; i++) shapeNow[i] += ((useShape && shapeTarget ? shapeTarget[i] : 0) - shapeNow[i]) * (1 - Math.exp(-dt / 0.06));
+  const ownMouth = Math.abs(get("ParamAngryFocus")) > 1e-3 || Math.abs(get("ParamMouthProfile")) > 0.01 || get("ParamDislikeShape") > 0.01;
+  const frown = get("ParamMouthForm") < -0.4;
+  const k = ownMouth ? 0 : shapeWeight * (frown ? 0.6 : 1), [open, front] = shapeNow;
+  if (k > 1e-3) {
+    const opened = Math.max(open, 0), round = Math.max(0, -front - 0.5 * opened);
+    const baseHeight = get("ParamMouthHeight"), heightRoom = baseHeight > 0.3 ? 0.3 : 1;
+    set("ParamMouthWidth", get("ParamMouthWidth") + (0.5 * Math.max(front, 0) + 0.2 * opened * (1 - round) - 0.45 * round) * k);
+    set("ParamMouthHeight", baseHeight + ((0.25 * opened - 0.1 * round) * heightRoom - 0.3 * Math.max(front, 0)) * k);
+    set("ParamMouthProfile", get("ParamMouthProfile") - 0.8 * round * k);
+  }
+  set("ParamMouthOpenY", mouth * (1 + (0.2 * open - 0.1) * k));
+  if (paramById.has("ParamSpeechEngage")) {
+    const voice = talking && (name === "surprised" || name === "cry");
+    speechEngage += ((voice ? 1 : 0) - speechEngage) * (1 - Math.exp(-dt / (voice ? 0.075 : 0.15)));
+    set("ParamSpeechEngage", speechEngage);
+  }
+  if (query.get("debug") === "1" && Number.isFinite(w.__eyeOverride)) {
+    set("ParamEyeLOpen", w.__eyeOverride);
+    set("ParamEyeROpen", w.__eyeOverride);
+  }
 }
 async function buffer(url) {
   const r = await fetch(url);
@@ -14541,10 +15706,18 @@ function frame(now) {
       scheduleFrame();
       return;
     }
-    advance(Math.max(0, (now - last) / 1e3));
+    const frameDt = Math.max(0, (now - last) / 1e3);
+    emotion.restoreMouthLayers();
+    advance(frameDt);
     last = now;
     const m = user.getModel();
     m.update();
+    secondary.apply(query.get("debug") === "1" ? w.__secondaryOverride : void 0);
+    const hugVoice = action?.motion === "hug" && speaking && performance.now() - audioAt < 250 ? audioLevel : 0;
+    holdHugHands?.(get("ParamArmAction"), frameDt, hugVoice);
+    if (Math.abs(get("ParamAngryFocus")) < 1e-3 && !(query.get("debug") === "1" && query.get("noeyeswap") === "1")) eyeSwap.apply();
+    emotion.finishMouthLayers(frameDt, (singer?.state ?? "idle") !== "idle");
+    if (query.get("debug") === "1") w.__debugPostUpdate?.(m);
     const ratio = Math.min(devicePixelRatio, 2), width = Math.max(1, Math.round(canvas.clientWidth * ratio)), height = Math.max(1, Math.round(canvas.clientHeight * ratio));
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
@@ -14555,6 +15728,13 @@ function frame(now) {
     else fw = fh * width / height;
     const sx = 2 / fw, sy = 2 / fh, mat = new CubismMatrix44();
     mat.setMatrix(new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, 1, 0, -bounds.x * sx, -bounds.y * sy, 0, 1]));
+    if (hopSquash > 1e-5) {
+      const a = mat.getArray();
+      a[0] *= 1 + hopSquash * 0.28;
+      a[5] *= 1 - hopSquash;
+      a[12] = -bounds.x * a[0];
+      a[13] += (bounds.y - bounds.height / 2) * sy * hopSquash;
+    }
     const renderer = user.getRenderer();
     renderer.setMvpMatrix(mat);
     gl.viewport(0, 0, width, height);
@@ -14592,6 +15772,14 @@ async function main() {
   const m = user.getModel();
   for (let i = 0; i < m.getParameterCount(); i++) params.push({ index: i, id: m.getParameterId(i).getString(), default: m.getParameterDefaultValue(i), min: m.getParameterMinimumValue(i), max: m.getParameterMaximumValue(i) });
   for (const p of params) paramById.set(p.id, p);
+  secondary = createSecondaryMotion({ model: m, params, specs: [
+    // Breath/shoulder keyforms scaled x1.8 (seams checked at x2, arms down and holding the mic;
+    // other arm poses deviate at most ~2 canvas px at the fingers, hair under 0.2 px).
+    { id: "ParamBreath", gain: 1.8 },
+    { id: "ParamShoulderY", gain: 1.8 },
+    { id: "ParamCollarFollow", gain: 5 },
+    { id: "ParamBowSway", type: "swing", maxDegrees: 14, rigid: 0.3, drawables: ["ArtMeshTopwearL5", "ArtMeshTopwearL6", "ArtMeshTopwearL7", "ArtMeshTopwearR3", "ArtMeshTopwearR4"] }
+  ] });
   m.update();
   let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
   for (let i = 0; i < m.getDrawableCount(); i++) {
@@ -14605,10 +15793,11 @@ async function main() {
     }
   }
   bounds = { x: (xmin + xmax) / 2, y: (ymin + ymax) / 2, width: xmax - xmin, height: ymax - ymin };
-  user.createRenderer();
+  user.createRenderer(void 0, void 0, mouthMaskBufferCount(m));
   const renderer = user.getRenderer();
   renderer.startUp(gl);
   renderer.setIsPremultipliedAlpha(true);
+  preserveMouthMaskLayout(renderer, m);
   for (let i = 0; i < settings.FileReferences.Textures.length; i++) {
     const im = new Image();
     im.src = resource(settings.FileReferences.Textures[i]);
@@ -14629,7 +15818,54 @@ async function main() {
   const physics = JSON.parse(new TextDecoder().decode(pd));
   physicsOutputs = [...new Set(physics.PhysicsSettings.flatMap((s) => s.Output.map((o) => o.Destination.Id)))];
   contract = JSON.parse(new TextDecoder().decode(await buffer(resource("emotion-contract.json"))));
+  holdHugHands = createHugHandHold(m, contract.hugHandHold, () => get("ParamArmAction"), (arm) => set("ParamArmAction", arm));
   capabilities.expressions = contract.expressions.map((e) => e.name);
+  chibiGestures = !!settings.FileReferences.Motions?.TiptoeWave && paramById.has("ParamArmRaise");
+  const nativeGroups = { WaveHello: "wave", WorryRub: "worry_rub", Hug: "hug" };
+  if (chibiGestures) Object.assign(nativeGroups, {
+    TiptoeWave: "tiptoe_wave",
+    ShyPeek: "shy_peek",
+    HappyHop: "happy_hop",
+    WaveRight: "wave",
+    WaveLeft: "leftWave",
+    Cheeks: "cheek_cup",
+    HandsClasp: "hands_clasp"
+  });
+  for (const [group, name] of Object.entries(nativeGroups)) {
+    const file = settings.FileReferences.Motions?.[group]?.[0]?.File;
+    if (!file) continue;
+    const data = await buffer(resource(file));
+    const clip = CubismMotion.create(data, data.byteLength, void 0, void 0, true);
+    clip.setLoop(false);
+    clip.setFadeInTime(0);
+    clip.setFadeOutTime(0);
+    clip.setEffectIds([], []);
+    if (name === "leftWave") {
+      leftWave = clip;
+      continue;
+    }
+    if (chibiGestures && name === "hands_clasp") {
+      for (const alias of ["hands_fold", "hands_pray"]) {
+        nativeMotions.set(alias, clip);
+        MOTION_SECONDS[alias] = clip.getDuration();
+      }
+    }
+    nativeMotions.set(name, clip);
+    MOTION_SECONDS[name] = clip.getDuration();
+    capabilities.motions = Object.keys(MOTION_SECONDS);
+    capabilities.unsupported = capabilities.unsupported.filter((other) => other !== name);
+  }
+  if (paramById.get("ParamArmAction")?.min <= -16 && settings.FileReferences.Motions?.WaveHello) {
+    companion = createCompanionController();
+    fabric = createFabricFollow();
+    Object.assign(MOTION_SECONDS, companionMotions);
+    capabilities.motions = Object.keys(MOTION_SECONDS);
+  }
+  headRange = contract.recommendedHeadRange ?? {};
+  const debugLife = query.get("debug") === "1" ? { drowsyAfter: Number(query.get("drowsy_after")) || null, sleepAfter: Number(query.get("sleep_after")) || null } : {};
+  life = createLifeController(debugLife);
+  eyeSwap = createEyeSwap({ model: m, params });
+  if (query.get("debug") === "1") w.__eyeSwapDrawables = eyeSwap.drawables;
   const expressions = /* @__PURE__ */ new Map();
   for (const entry of contract.expressions) {
     const data = await buffer(resource(entry.file));
@@ -14648,6 +15884,14 @@ async function main() {
   } });
   const singContract = JSON.parse(new TextDecoder().decode(await buffer(resource("sing.action.json")))), motionData = {};
   for (const [key, file] of Object.entries(singContract.resources)) motionData[key] = JSON.parse(new TextDecoder().decode(await buffer(resource(String(file)))));
+  const singingGroups = { solo_line: "SoloLine", thanks: "StageThanks" };
+  if (Object.values(singingGroups).every((group) => settings.FileReferences.Motions?.[group]?.[0]?.File)) {
+    for (const [name, group] of Object.entries(singingGroups)) {
+      const file = settings.FileReferences.Motions[group][0].File;
+      motionData[name] = JSON.parse(new TextDecoder().decode(await buffer(resource(file))));
+      capabilities.sing_commands.push(name);
+    }
+  }
   singer = createSingingController({ model: m, manager: new CubismMotionManager(), contract: singContract, motionData, getId: (id) => CubismFramework.getIdManager().getId(id), createMotion: (doc) => {
     const data = new TextEncoder().encode(JSON.stringify(doc));
     return CubismMotion.create(data.buffer, data.byteLength, void 0, void 0, true);
@@ -14661,12 +15905,19 @@ async function main() {
       resetPhysics = true;
     },
     updatePhysics: (dt) => {
+      const initializing = resetPhysics;
+      const tails = action?.motion === "happy_hop" || action?.motion === "tiptoe_wave" ? [get("ParamRibbonSway"), get("ParamSkirtSway")] : null;
       user.physics(dt, resetPhysics);
       resetPhysics = false;
       for (const id of physicsOutputs) {
         const limit = id === "ParamEyeBallForm" || id === "ParamTearSway" ? 1 : 0.6;
         set(id, Math.max(-limit, Math.min(limit, get(id))));
       }
+      if (tails) {
+        set("ParamRibbonSway", get("ParamRibbonSway") + tails[0]);
+        set("ParamSkirtSway", get("ParamSkirtSway") + tails[1]);
+      }
+      if (fabric) fabric(dt, get, set, initializing || busy() || action?.motion === "wave");
     }
   });
   ready = true;

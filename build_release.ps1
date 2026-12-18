@@ -1,4 +1,13 @@
-# build_release.ps1 - Setsuna Desktop Pet release packager
+# Default to separate, allowlisted archives. -Legacy retains the pre-module builder.
+param([switch]$Legacy, [switch]$CoreOnly)
+if (!$Legacy) {
+    $python = Join-Path $PSScriptRoot 'venv\Scripts\python.exe'
+    if (!(Test-Path -LiteralPath $python)) { $python = 'python' }
+    $buildArgs = @((Join-Path $PSScriptRoot 'tools\build_modules.py'))
+    if ($CoreOnly) { $buildArgs += '--core-only' }
+    & $python @buildArgs
+    exit $LASTEXITCODE
+}
 # Usage: right-click -> Run with PowerShell
 #        or: powershell -ExecutionPolicy Bypass -File build_release.ps1
 
@@ -40,6 +49,20 @@ function Copy-Dir {
     Write-Host "  [+] $DstRel" -ForegroundColor Green
 }
 
+function Copy-PublicMemorySamples {
+    param([string] $PackRoot, [string] $PackDestination)
+    $memorySource = Join-Path $PackRoot "memory"
+    if (-not (Test-Path -LiteralPath $memorySource)) { return }
+    # Match the Git allowlist: direct *.sample.txt files only, never private history.
+    $samples = @(Get-ChildItem -LiteralPath $memorySource -File -Filter "*.sample.txt")
+    if ($samples.Count -eq 0) { return }
+    $memoryDestination = Join-Path $PackDestination "memory"
+    New-Item -ItemType Directory -Path $memoryDestination -Force | Out-Null
+    foreach ($sample in $samples) {
+        Copy-Item -LiteralPath $sample.FullName -Destination (Join-Path $memoryDestination $sample.Name)
+    }
+}
+
 try {
     # --------------------------------------------------
     # Step 1/5 - Source code directories
@@ -66,11 +89,18 @@ try {
 
     $setsunaExcludeFiles = @(
         "MEMORY.txt", "USER.txt", "state.json",
-        "auto_keywords.json", "new_prompt.txt", "character_prompt.txt"
+        "auto_keywords.json", "new_prompt.txt", "character_prompt.txt", "character_prompt_live2d_*.txt", "*.local.txt"
     )
     Copy-Dir "$root\packs\setsuna" "packs\setsuna" $staging `
-        -ExcludeDirs $( @("models") ) `
+        -ExcludeDirs $( @("models", "memory", "prompts", "live2d", "mmd") ) `
         -ExcludeFiles $setsunaExcludeFiles
+    $publicCard = Join-Path $root 'packs\setsuna\prompts\SOUL.txt'
+    if (Test-Path -LiteralPath $publicCard) {
+        $promptFolder = Join-Path $staging 'packs\setsuna\prompts'
+        New-Item -ItemType Directory -Path $promptFolder -Force | Out-Null
+        Copy-Item -LiteralPath $publicCard -Destination $promptFolder
+    }
+    Copy-PublicMemorySamples "$root\packs\setsuna" (Join-Path $staging "packs\setsuna")
 
     # Safety net A: remove date-format memory logs (robocopy /XF has no regex support)
     $memDir = Join-Path $staging "packs\setsuna\memory"
@@ -98,7 +128,8 @@ try {
         [System.Text.UTF8Encoding]::new($false)
     )
 
-    Copy-Dir "$root\packs\Example_Pack" "packs\Example_Pack" $staging
+    Copy-Dir "$root\packs\Example_Pack" "packs\Example_Pack" $staging -ExcludeDirs @("memory")
+    Copy-PublicMemorySamples "$root\packs\Example_Pack" (Join-Path $staging "packs\Example_Pack")
 
     # --------------------------------------------------
     # Step 3/5 - Root files
@@ -108,7 +139,7 @@ try {
     $rootFiles = @(
         "main.py", "run.bat", "setup.ps1", "setup_demo.ps1",
         "start_qq_bridge.bat", "tools_launcher.bat", "qq_bridge.py",
-        "requirements.txt", "config.example.cfg",
+        "requirements.txt", "install.cmd", "modules_setup.py", "config.example.cfg",
         "README.md", "README_EN.md", "LICENSE", ".gitignore",
         "if_you_really_dont_know_what_is_python.ps1"
     )
@@ -123,11 +154,13 @@ try {
     }
 
     # --------------------------------------------------
+    Copy-Dir "$root\requirements" "requirements" $staging
     # Step 4/5 - Personal data scan (abort if found)
     # --------------------------------------------------
     Write-Host "[Step 4/5] Scanning for personal data..." -ForegroundColor Cyan
 
     $leakPatterns = @(
+        @{ P = '^last_session\.json$';       D = "recent conversation" },
         @{ P = '^\d{4}-\d{2}-\d{2}\.txt$'; D = "memory log" },
         @{ P = '^MEMORY\.txt$';             D = "long-term memory" },
         @{ P = '^USER\.txt$';               D = "user profile" },
@@ -140,6 +173,10 @@ try {
     $leaks = @()
     Get-ChildItem $staging -Recurse -File | ForEach-Object {
         $rel = $_.FullName.Replace($staging, '').TrimStart('\')
+        if ($rel -match '^packs[\\/][^\\/]+[\\/]memory[\\/]' -and
+            $rel -notmatch '^packs[\\/][^\\/]+[\\/]memory[\\/][^\\/]+\.sample\.txt$') {
+            $leaks += "  [private pack memory]  $rel"
+        }
         foreach ($p in $leakPatterns) {
             if ($_.Name -match $p.P) {
                 $leaks += "  [$($p.D)]  $rel"

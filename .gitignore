@@ -106,9 +106,9 @@ packs/Resona_Default/
 # =========================
 # Personal data in packs
 # =========================
-packs/*/memory/MEMORY.txt
-packs/*/memory/USER.txt
-packs/*/memory/*.txt
+# Runtime conversations can be JSON/JSONL/Markdown as well as plain text.
+# Only explicitly named public examples may be versioned.
+packs/*/memory/*
 !packs/*/memory/*.sample.txt
 packs/*/models/
 packs/*/state.json
@@ -253,11 +253,40 @@ android-client/*.keystore
 
 # Local Live2D compatibility runtime
 /runtime_live2d/
+/local_trials/
 
 # Local-only Live2D / music assets and private notes
 /GPT-SoVITS
 /雪菜歌/
 packs/*/assets/live2d/
+packs/*/assets/mmd/
 packs/*/prompts/character_prompt_live2d_*.txt
 瘦身与调试方案_给Astra.txt
 瘦身实施记录_*.txt
+
+# Private cards, training data, local models and release scratch
+/backups/
+/downloads/
+packs/*/prompts/*
+!packs/setsuna/prompts/SOUL.txt
+**/*.local.txt
+**/*.private.*
+*.safetensors
+*.ckpt
+*.pth
+*.pt
+*.onnx
+*.moc3
+*.lnk
+.env.*
+*.pem
+*.key
+*.pfx
+
+# Reviewed inference source only. The root GPT-SoVITS installation stays local.
+!/vendor/GPT-SoVITS/
+!/vendor/GPT-SoVITS/GPT_SoVITS/
+/vendor/GPT-SoVITS/runtime/
+/vendor/GPT-SoVITS/GPT_SoVITS/pretrained_models/
+/vendor/GPT-SoVITS/GPT_SoVITS/text/G2PWModel/
+/vendor/GPT-SoVITS/GPT_SoVITS/text/ja_userdic/

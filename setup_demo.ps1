@@ -141,8 +141,8 @@ else {
 
 # --- 3. Requirements ---
 if (-not $skipInstall) {
-    Write-Host '[Resona] Installing dependencies from requirements.txt...'
-    $pipArgs = @("install", "-r", "requirements.txt", "--no-warn-script-location", "--upgrade", "--prefer-binary")
+    Write-Host '[Resona] Installing dependencies from requirements/full.txt...'
+    $pipArgs = @("install", "-r", "requirements/full.txt", "--no-warn-script-location", "--upgrade", "--prefer-binary")
 
     if ($useMirror -eq 'Y' -or $useMirror -eq 'y') {
         $pipArgs += @("-i", "https://pypi.tuna.tsinghua.edu.cn/simple")

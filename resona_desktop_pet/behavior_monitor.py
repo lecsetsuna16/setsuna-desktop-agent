@@ -5,7 +5,7 @@ import ctypes
 import psutil
 import logging
 from collections import deque
-from threading import Lock
+from threading import Event, Lock
 import ctypes.wintypes
 from pathlib import Path
 from typing import Dict, List, Optional, Any
@@ -15,6 +15,17 @@ class WindowInfo:
     def __init__(self, hwnd, pid, title, process_name, rect, url=None):
         self.hwnd = hwnd; self.pid = pid; self.title = title
         self.process_name = process_name.lower(); self.rect = rect; self.url = url
+def _keyword_hit(node, text):
+    if "conditions" in node:
+        return any(_keyword_hit(child, text) for child in node["conditions"])
+    if node.get("type") != "keyword_match":
+        return False
+    words = node.get("keywords", [])
+    if isinstance(words, str):
+        words = [words]
+    return any(isinstance(w, str) and w.strip() and w.strip().casefold() in text for w in words)
+
+
 class BehaviorMonitor(QThread):
     fullscreen_status_changed = Signal(bool)
     trigger_matched = Signal(list)
@@ -24,6 +35,7 @@ class BehaviorMonitor(QThread):
         self.controller = controller
         self.project_root = Path(config_manager.config_path).parent
         self.running = True
+        self._stopped = Event()
         self.triggers = []
         self.app_start_time = time.time()
         self.global_history = {}
@@ -35,7 +47,7 @@ class BehaviorMonitor(QThread):
         self.last_cycle_idle = 0.0
         self.is_fullscreen = False
         self.is_first_run = True
-        self.last_clip_text = self._get_clipboard()
+        self.last_clip_text = self._get_clipboard() if self.config.behavior_enabled else ""
         self.last_music_title = ""
         self._last_mock_data = {}
         self.plugin_status_cache = {}
@@ -48,6 +60,7 @@ class BehaviorMonitor(QThread):
         self.dropped_file_cache = None
         self._dropped_files = deque()
         self._drop_lock = Lock()
+        self._sensor_state = (None, 0, {}, {})
         self.load_triggers()
 
     def on_file_dropped(self, file_info: dict):
@@ -86,6 +99,9 @@ class BehaviorMonitor(QThread):
                 self.plugin_status_cache[pid] = (False, "error", 0.0)
 
     def load_triggers(self):
+        self.triggers = []
+        if not self.config.behavior_enabled:
+            return
         trigger_path = self.config.pack_manager.get_path("logic", "triggers")
         logging.info(f"[Behavior] Loading triggers from: {trigger_path}")
         if trigger_path and trigger_path.exists():
@@ -99,6 +115,7 @@ class BehaviorMonitor(QThread):
             logging.error(f"[Behavior] Trigger path missing or not found: {trigger_path}")
     def stop(self):
         self.running = False
+        self._stopped.set()
     def run(self):
         try:
             while self.running:
@@ -108,7 +125,7 @@ class BehaviorMonitor(QThread):
                         self.is_first_run = False
                 except Exception as e:
                     logging.error(f"[Behavior] Loop error: {e}")
-                time.sleep(self.config.behavior_interval)
+                self._stopped.wait(self.config.behavior_interval)
         finally:
             if self._nvml is not None:
                 try:
@@ -200,22 +217,32 @@ class BehaviorMonitor(QThread):
             self.last_music_title = curr_music
         except Exception as e:
             logging.error(f"[Behavior] Check failed: {e}")
+    def match_chat(self, text):
+        """Consume one submitted desktop message, sharing normal rule limits."""
+        if not self.running or not self.config.behavior_enabled or self.config.disable_actions:
+            return None
+        with self._drop_lock:
+            win, idle, hw, weather = self._sensor_state
+            return self._evaluate_rules(time.time(), win, idle, hw, "", weather, False,
+                                        chat_text=text.casefold())
+
     def _process_rule_matching(self, now, win, idle, hw, clip, weather, is_startup, m_date=None, m_time=None, clip_changed="", music_title="", music_changed="", mock_uptime=None, mock_battery=None, mock_file_drop=None):
         with self._drop_lock:
             pending = list(self._dropped_files)
             self._dropped_files.clear()
-        if self.controller.singing_triggers_suppressed:
-            return
-        try:
-            for file_info in pending or [None]:
-                self.dropped_file_cache = file_info
-                self._evaluate_rules(now, win, idle, hw, clip, weather, is_startup,
-                                     m_date, m_time, clip_changed, music_title, music_changed,
-                                     mock_uptime, mock_battery, mock_file_drop)
-        finally:
-            self.dropped_file_cache = None
+            if self.controller.singing_triggers_suppressed:
+                return
+            self._sensor_state = (win, idle, hw, weather)
+            try:
+                for file_info in pending or [None]:
+                    self.dropped_file_cache = file_info
+                    self._evaluate_rules(now, win, idle, hw, clip, weather, is_startup,
+                                         m_date, m_time, clip_changed, music_title, music_changed,
+                                         mock_uptime, mock_battery, mock_file_drop)
+            finally:
+                self.dropped_file_cache = None
 
-    def _evaluate_rules(self, now, win, idle, hw, clip, weather, is_startup, m_date=None, m_time=None, clip_changed="", music_title="", music_changed="", mock_uptime=None, mock_battery=None, mock_file_drop=None):
+    def _evaluate_rules(self, now, win, idle, hw, clip, weather, is_startup, m_date=None, m_time=None, clip_changed="", music_title="", music_changed="", mock_uptime=None, mock_battery=None, mock_file_drop=None, chat_text=""):
         # Keep sensor/fullscreen updates running, but do not consume trigger counts.
         if self.controller.singing_triggers_suppressed:
             self.dropped_file_cache = None
@@ -225,6 +252,8 @@ class BehaviorMonitor(QThread):
         recovery_duration = self.last_cycle_idle if is_recovering else 0.0
         for rule in self.triggers:
             if not rule.get("enabled", True): continue
+            if chat_text and not _keyword_hit(rule, chat_text):
+                continue
             if rule.get("startup_only") and not is_startup: continue
             rule_id = str(rule.get("id", "default"))
             gid = rule.get("trigger_group_id", rule_id)
@@ -238,7 +267,7 @@ class BehaviorMonitor(QThread):
                 if self.trigger_counts.get(gid, 0) >= rule.get("max_triggers", 9999): continue
                 if now - getattr(self, "_last_any_trigger_time", 0) < self.config.trigger_cooldown: continue
             ui = getattr(self.controller.main_window, "stats", {})
-            matched = self._check_recursive_logic(rule, win, idle, recovery_duration, hw, ui, clip, weather, rule_id, m_date, m_time, clip_changed, music_title, music_changed, mock_uptime=mock_uptime, mock_battery=mock_battery, mock_file_drop=mock_file_drop)
+            matched = self._check_recursive_logic(rule, win, idle, recovery_duration, hw, ui, clip, weather, rule_id, m_date, m_time, clip_changed, music_title, music_changed, mock_uptime=mock_uptime, mock_battery=mock_battery, mock_file_drop=mock_file_drop, chat_text=chat_text)
             if matched:
                 if not is_debug and random.random() > rule.get("probability", 1.0): continue
                 logging.info(f"[Behavior] Trigger Matched: {rule_id}")
@@ -247,18 +276,24 @@ class BehaviorMonitor(QThread):
                 self.trigger_counts[gid] = self.trigger_counts.get(gid, 0) + 1
                 if rule.get("once_per_idle"):
                     self._idle_latch[gid] = idle
+                if chat_text:
+                    return rule.get("actions", [])
                 if not self.config.disable_actions:
                     self.trigger_matched.emit(rule.get("actions", []))
                 break
-    def _check_recursive_logic(self, node, win, idle, recovery, hw, ui, clip, weather, rid, m_date, m_time, clip_changed, music_title, music_changed, mock_uptime=None, mock_battery=None, mock_file_drop=None, path="root") -> bool:
+    def _check_recursive_logic(self, node, win, idle, recovery, hw, ui, clip, weather, rid, m_date, m_time, clip_changed, music_title, music_changed, mock_uptime=None, mock_battery=None, mock_file_drop=None, path="root", chat_text="") -> bool:
         logic = node.get("logic", "AND").upper()
         conds = node.get("conditions", [])
         if not conds: return False
         results = []
         for i, c in enumerate(conds):
             c_path = f"{path}_{i}"
-            if "logic" in c:
-                res = self._check_recursive_logic(c, win, idle, recovery, hw, ui, clip, weather, rid, m_date, m_time, clip_changed, music_title, music_changed, mock_uptime=mock_uptime, mock_battery=mock_battery, mock_file_drop=mock_file_drop, path=c_path)
+            if c.get("type") == "keyword_match":
+                res = bool(chat_text and _keyword_hit(c, chat_text))
+            elif "logic" in c:
+                res = self._check_recursive_logic(c, win, idle, recovery, hw, ui, clip, weather, rid, m_date, m_time, clip_changed, music_title, music_changed, mock_uptime=mock_uptime, mock_battery=mock_battery, mock_file_drop=mock_file_drop, path=c_path, chat_text=chat_text)
+            elif chat_text and c.get("type") in ("cpu_temp", "gpu_temp", "cpu_usage", "gpu_usage") and hw.get(c["type"]) is None:
+                res = False
             else:
                 res, _ = self._test_single_condition_v6(c, win, idle, recovery, hw, ui, clip, weather, m_date, m_time, clip_changed, music_title, music_changed, mock_uptime=mock_uptime, mock_battery=mock_battery, mock_file_drop=mock_file_drop)
             if logic == "CUMULATIVE":

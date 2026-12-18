@@ -68,5 +68,10 @@
         "ref_wav": "sad.wav",
         "ref_text": "どうして……あの人がいるだけで、ご主人様の目は私から逸れてしまうんですか？",
         "ref_lang": "ja"
+    },
+    "<E:laugh>": {
+        "ref_wav": "smile.wav",
+        "ref_text": "今日もご主人様のそばにいられて、本当に良かったです。",
+        "ref_lang": "ja"
     }
 }

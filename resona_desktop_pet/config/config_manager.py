@@ -6,10 +6,24 @@ from typing import Any, Optional
 
 from .pack_manager import PackManager
 
+# Model sections whose default models read images: OpenAI, Claude, Gemini, GitHub Models.
+VISION_MODEL_IDS = (1, 3, 5, 8)
+DEEPSEEK_VISION_MODELS = {"deepseek-flash", "deepseek-v4-flash-vision-exp"}
+
+
+def vision_default(model_id, name):
+    if model_id == 2:
+        return name.strip().lower().removeprefix("deepseek/") in DEEPSEEK_VISION_MODELS
+    return model_id in VISION_MODEL_IDS
+
+
 class ConfigManager:
     def __init__(self, config_path: str = "config.cfg"):
         self.config_path = Path(config_path).absolute()
         self.config = configparser.ConfigParser(interpolation=None)
+        # "看屏幕" switch from the right-click menu. Kept apart from the parsed config so that
+        # save() (pack switch, settings, ...) never writes it into config.cfg.
+        self.screen_vision_override: Optional[bool] = None
         self.load()
 
 
@@ -55,10 +69,8 @@ class ConfigManager:
                 for mem_key in self.config.options(current_section):
                     if mem_key.lower() == key.lower():
                         val = self.config.get(current_section, mem_key)
-                        comment = ""
-                        if "#" in line: comment = " #" + line.split("#", 1)[1].strip()
-                        elif ";" in line: comment = " ;" + line.split(";", 1)[1].strip()
-                        new_lines.append(f"{key} = {val}{comment}\n")
+                        # Inline comments are disabled. '#' and ';' can be part of keys and URLs.
+                        new_lines.append(f"{key} = {val}\n")
                         processed_items.add((current_section.lower(), key.lower()))
                         found = True
                         break
@@ -67,6 +79,20 @@ class ConfigManager:
             else:
                 new_lines.append(line)
 
+        # Keep comments, including in configs created before a new option existed.
+        for section in self.config.sections():
+            missing = [key for key in self.config.options(section)
+                       if (section.lower(), key.lower()) not in processed_items]
+            if not missing:
+                continue
+            header = f"[{section}]"
+            where = next((i for i, line in enumerate(new_lines) if line.strip() == header), None)
+            if where is None:
+                new_lines.append(f"\n{header}\n")
+                where = len(new_lines) - 1
+            if not new_lines[where].endswith("\n"):
+                new_lines[where] += "\n"
+            new_lines[where+1:where+1] = [f"{key} = {self.config.get(section, key)}\n" for key in missing]
         with open(self.config_path, "w", encoding="utf-8") as f:
             f.writelines(new_lines)
 
@@ -107,6 +133,8 @@ class ConfigManager:
         if not self.config.has_section(section):
             self.config.add_section(section)
         self.config.set(section, key, str(value))
+        if (section.lower(), key.lower()) == ("ocr", "vlm_enabled"):
+            self.screen_vision_override = None  # an explicit setting replaces the menu switch
 
 
     @property
@@ -296,7 +324,7 @@ class ConfigManager:
 
     @property
     def behavior_enabled(self) -> bool:
-        return self.getboolean("Behavior", "enabled", True)
+        return self.getboolean("Behavior", "enabled", False)
 
     @property
     def behavior_interval(self) -> float:
@@ -389,7 +417,7 @@ class ConfigManager:
 
     @property
     def stt_enabled(self) -> bool:
-        return self.getboolean("STT", "enabled", True)
+        return self.getboolean("STT", "enabled", False) and not getattr(self, "stt_unavailable", False)
 
     @property
     def stt_hotkey(self) -> str:
@@ -424,6 +452,13 @@ class ConfigManager:
         return self.getboolean("OCR", "vlm_enabled", False)
 
     @property
+    def screen_vision_on(self) -> bool:
+        """Whether screenshots are attached right now: the menu switch if used, otherwise the saved setting."""
+        if self.screen_vision_override is not None:
+            return self.screen_vision_override
+        return self.ocr_vlm_enabled
+
+    @property
     def ocr_provider(self) -> str:
         return self.get("OCR", "provider", "tencent").lower()
 
@@ -453,7 +488,7 @@ class ConfigManager:
 
     def get_ocr_config(self) -> dict:
         enabled = self.ocr_enabled
-        vlm_enabled = self.ocr_vlm_enabled
+        vlm_enabled = self.screen_vision_on
         provider = self.ocr_provider
         include_process_list = self.ocr_include_process_list
         sentence_limit = self.ocr_sentence_limit
@@ -569,8 +604,27 @@ class ConfigManager:
         return self.getfloat("Physics", "refresh_rate", 0.0)
 
     @property
+    def services_resident(self):
+        return self.get("Services", "mode", "on_demand").strip().lower() == "resident"
+
+    @property
+    def voice_resident(self):
+        return self.services_resident or self.get("Services", "mode", "on_demand").strip().lower() == "voice_resident"
+
+    @property
+    def voice_streaming(self):
+        return self.getboolean("SoVITS", "streaming", False)
+
+    @property
+    def service_idle_seconds(self):
+        try:
+            return min(86400, max(1, self.getint("Services", "idle_seconds", 300)))
+        except ValueError:
+            return 300
+
+    @property
     def sovits_enabled(self) -> bool:
-        return self.getboolean("SoVITS", "enabled", True)
+        return self.getboolean("SoVITS", "enabled", False) and not getattr(self, "tts_unavailable", False)
 
     @property
     def sovits_device(self) -> str:
@@ -618,7 +672,7 @@ class ConfigManager:
 
     @property
     def sovits_kill_existing(self) -> bool:
-        return self.getboolean("SoVITS", "kill_existing", True)
+        return False  # Legacy configuration must never authorize killing another listener.
 
 
     @property
@@ -828,6 +882,13 @@ class ConfigManager:
 
         raise RuntimeError(f"CRITICAL: Required prompt file '{filename}' not found in active pack and no default available.")
 
+    def model_section(self, model_id):
+        if model_id == "local":
+            return "Model_Local"
+        prefix = f"Model_{model_id}"
+        return next((s for s in self.config.sections()
+                     if s == prefix or s.startswith(prefix + "_")), prefix)
+
     def get_llm_config(self) -> dict:
         mode = self.get("General", "llm_mode", "cloud").lower()
 
@@ -835,27 +896,25 @@ class ConfigManager:
         if mode == "local":
             return {
                 "model_type": "local",
-                "api_key": self.get_required("Model_Local", "api_key"),
+                "api_key": self.get("Model_Local", "api_key", "").strip() or "local",
                 "base_url": self.get_required("Model_Local", "base_url"),
                 "model_name": self.get("Model_Local", "model_name", "qwen2.5:7b"),
                 "temperature": self.getfloat("Model_Local", "temperature", 0.95),
                 "top_p": self.getfloat("Model_Local", "top_p", 1.0),
-                "max_tokens": self.getint("Model_Local", "max_tokens", 768)
+                "max_tokens": self.getint("Model_Local", "max_tokens", 768),
+                "vision": self.getboolean("Model_Local", "vision", False),
             }
 
 
         model_id = self.model_select
-        target_section = f"Model_{model_id}"
-        for s in self.config.sections():
-            if s.startswith(f"Model_{model_id}"):
-                target_section = s
-                break
+        target_section = self.model_section(model_id)
 
+        name = self.get(target_section, "model_name", "")
         return {
             "model_type": model_id,
-            "api_key": self.get_required(target_section, "api_key"),
+            "api_key": self.get(target_section, "api_key", ""),
             "base_url": self.get(target_section, "base_url", ""),
-            "model_name": self.get(target_section, "model_name", ""),
+            "model_name": name,
             # 手动聊天/工具模型路由默认关闭；关闭时所有请求统一走 model_name。
             "routing_enabled": self.getboolean(target_section, "routing_enabled", False),
             # Claude only: thinking depth (low / medium / high / max); empty = model default.
@@ -868,5 +927,18 @@ class ConfigManager:
             "fallback_model_name": self.get(target_section, "fallback_model_name", ""),
             "temperature": self.getfloat(target_section, "temperature", 0.95),
             "top_p": self.getfloat(target_section, "top_p", 1.0),
-            "max_tokens": self.getint(target_section, "max_tokens", 768)
+            "max_tokens": self.getint(target_section, "max_tokens", 768),
+            # Explicit per-section overrides also apply to a manual chat/fallback route.
+            "vision": self.getboolean(target_section, "vision", vision_default(model_id, name)),
+            "vision_explicit": self.config.has_option(target_section, "vision"),
         }
+
+    @property
+    def model_supports_vision(self) -> bool:
+        try:
+            cfg = self.get_llm_config()
+            if cfg["vision"] or cfg.get("vision_explicit") or not cfg.get("routing_enabled"):
+                return bool(cfg["vision"])
+            return vision_default(cfg["model_type"], cfg.get("chat_model_name", ""))
+        except Exception:
+            return False

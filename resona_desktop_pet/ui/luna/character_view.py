@@ -5,10 +5,34 @@ import random
 import re
 from pathlib import Path
 from typing import Dict, List, Optional
-from PySide6.QtCore import Qt, QSize, QRect, Signal, QPoint, QTimer, Property
+from PySide6.QtCore import QObject, Qt, QSize, QRect, Signal, QPoint, QTimer, Property
 from PySide6.QtGui import QPainter, QPaintEvent, QMouseEvent, QPixmap, QRegion
 from PySide6.QtWidgets import QWidget, QGraphicsOpacityEffect
+class InactiveMusic(QObject):
+    """No player, audio device or filesystem watcher for a minimal install."""
+    changed = Signal()
+    has_track = trigger_suppressed = False
+    pending = cover = None
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self._rescan = QTimer(self)
+
+    def stop(self):
+        pass
+
+    def cancel_pending(self):
+        pass
+
+    def start_pending(self):
+        pass
+
+    def duck(self, speaking):
+        pass
+
+
 class CharacterView(QWidget):
+    renderer_changed = Signal()
     live2dRequested = Signal(object)
     leftClicked = Signal()
     rightClicked = Signal()
@@ -20,8 +44,9 @@ class CharacterView(QWidget):
         self._live2d = None
         self._reply_waiting = False
         self._reply_action = None
-        from resona_desktop_pet.live2d.local_music import LocalMusic
-        self.local_music = LocalMusic(self)
+        self._reply_turn = 0
+        self.local_music = InactiveMusic(self)
+        self.renderer = "sprite"
         self._render_opacity = 1.0
         self._sprite_opacity = None
         self.live2dRequested.connect(self._dispatch_live2d)
@@ -33,13 +58,26 @@ class CharacterView(QWidget):
         self.emotion_map: Dict[str, List[str]] = {}
         self._opaque_bounds: QRect = QRect()
 
+    def appearance_key(self, config):
+        from ...live2d.protocol import live2d_settings
+        from ...renderers import selection
+        pack, settings = live2d_settings(config)
+        if settings.get("enabled"):
+            return (pack, "live2d", settings.get("model"), config.live2d_fps, config.live2d_hidden_fps)
+        if selection(config) == "3d":
+            return (pack, "3d")
+        return (pack, "sprite", config.default_outfit)
+
     def setup(self, project_root: Path, default_outfit: str = "risona_outfit_00"):
         self.project_root = project_root
         self.emotion_map = {}
         self.current_outfit = default_outfit
         print(f"[CharacterView] Setup with outfit: {default_outfit}")
-        self._load_outfit(self.current_outfit)
+        self._pixmap = QPixmap()
         self._setup_live2d()
+        config = getattr(self.parent(), "config", None)
+        self.applied_appearance = self.appearance_key(config) if config is not None else None
+        self.renderer_changed.emit()
 
     def _resolve_pack_outfit(self, requested: str) -> str:
         try:
@@ -269,7 +307,7 @@ class CharacterView(QWidget):
 
     @property
     def live2d_enabled(self):
-        return self._live2d is not None
+        return self.renderer == "live2d" and self._live2d is not None
 
     def render_opacity(self):
         return self._render_opacity
@@ -304,24 +342,31 @@ class CharacterView(QWidget):
         if config is None:
             self._restore_static_sprite()
             return
-        pack_id, settings = live2d_settings(config)
-        if not settings.get("enabled"):
-            self._restore_static_sprite()
-            return
-        root = (config.pack_manager.packs_dir / pack_id).resolve()
-        model = (root / settings.get("model", "")).resolve()
-        if not model.is_relative_to(root) or not model.is_file():
-            logging.warning("Live2D model is missing or outside the pack; using static sprite")
-            self._restore_static_sprite()
-            return
-        from resona_desktop_pet.live2d.canvas import Live2DCanvas
+        from resona_desktop_pet.renderers import create_3d, selection, live_model
+        config.active_renderer = self.renderer = "sprite"
         try:
-            self._live2d = Live2DCanvas(model, self, config.live2d_fps, config.live2d_hidden_fps)
-        except ValueError as exc:
-            logging.warning("Live2D unavailable; using static sprite: %s", exc)
+            if selection(config) == "3d":
+                self._live2d = create_3d(config, self)
+                mode = "3d"
+            else:
+                pack_id, settings = live2d_settings(config)
+                mode = "live2d"
+                if settings.get("enabled"):
+                    model = live_model(config.pack_manager.packs_dir / pack_id, settings.get("model"))
+                    if model is not None:
+                        from resona_desktop_pet.live2d.canvas import Live2DCanvas
+                        self._live2d = Live2DCanvas(model, self, config.live2d_fps, config.live2d_hidden_fps)
+        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+            logging.warning("Renderer unavailable, using static sprite: %s", exc)
+        if self._live2d is None:
             self._restore_static_sprite()
             return
+        self._pixmap = QPixmap()
+        self.emotion_map = {}
+        config.active_renderer = self.renderer = mode
         canvas = self._live2d
+        if mode == "live2d":
+            canvas.expressions_changed.connect(self.renderer_changed)
         canvas.failed.connect(lambda error: QTimer.singleShot(0, lambda: self._fallback_to_sprite(error, canvas)))
         self.set_render_opacity(self._render_opacity)
         self._live2d.setGeometry(self.rect())
@@ -337,7 +382,9 @@ class CharacterView(QWidget):
         self._live2d.hide()
         self._live2d.deleteLater()
         self._live2d = None
+        self.parent().config.active_renderer = self.renderer = "sprite"
         self._restore_static_sprite()
+        self.renderer_changed.emit()
 
     def _restore_static_sprite(self):
         # Live2D mode never loads a QPixmap; switching off the renderer must
@@ -378,17 +425,44 @@ class CharacterView(QWidget):
                 return
             if kind == "reset" or kind == "sing" and payload.get("command") == "stop":
                 self._reply_action = None
+                self._reply_turn += 1
                 self.local_music.stop()
-            if self._reply_waiting and (kind == "perform" or kind == "sing" and payload.get("command") == "start"):
-                if self._reply_action or self.local_music.has_track:
-                    future.set_result({"ok": False, "error": "A reply action or local song is already selected; do not repeat"})
-                    return
-                self._reply_action = (kind, dict(payload))
-                future.set_result({"ok": True, "status": "queued_for_playback", "started": False})
+            if self._reply_waiting and (kind == "perform" or kind == "sing" and payload.get("command") in ("start", "solo_line", "thanks")):
+                self._queue_reply_action(kind, payload, future)
                 return
             self._live2d.send(kind, payload, future)
 
+    def _queue_reply_action(self, kind, payload, future):
+        from concurrent.futures import Future
+
+        selected = {"ok": False, "error": "A reply action or local song is already selected; do not repeat"}
+        if self._reply_action or self.local_music.has_track:
+            future.set_result(selected)
+            return
+        canvas, turn = self._live2d, self._reply_turn
+        status = Future()
+
+        def admit(observed):
+            if future.done():
+                return
+            result = observed.result()
+            if canvas is not self._live2d or not self._reply_waiting or turn != self._reply_turn:
+                future.set_result({"ok": False, "error": "The reply changed before the action could be queued"})
+            elif not result.get("ok"):
+                future.set_result(result)
+            elif (result.get("singing") or {}).get("active"):
+                future.set_result({"ok": False, "error": "Singing owns the model; request rejected, not queued"})
+            elif self._reply_action or self.local_music.has_track:
+                future.set_result(selected)
+            else:
+                self._reply_action = (kind, dict(payload))
+                future.set_result({"ok": True, "status": "queued_for_playback", "started": False})
+
+        status.add_done_callback(admit)
+        canvas.send("status", {}, status)
+
     def begin_reply(self):
+        self._reply_turn += 1
         self._reply_action = None
         self._reply_waiting = True
         self.local_music.cancel_pending()
@@ -403,9 +477,9 @@ class CharacterView(QWidget):
         action, self._reply_action = self._reply_action, None
         if action and self._live2d is not None and not self.local_music.has_track:
             kind, payload = action
-            if kind == "sing":
+            if kind == "sing" and payload["command"] == "start":
                 payload = dict(payload, reply_bound=True)
-            else:
+            elif kind == "perform":
                 payload = dict(payload, expression=self._live2d.emotion)
             self._live2d.send(kind, payload)
         if not getattr(self.parent(), "is_speaking", False):
@@ -415,6 +489,9 @@ class CharacterView(QWidget):
         if self._live2d is not None:
             self._live2d.set_activity(state)
 
-    def set_live2d_audio(self, level, playing):
+    def set_live2d_audio(self, level, playing, shape=None):
         if self._live2d is not None:
-            self._live2d.send("audio", {"level": level, "playing": playing})
+            payload = {"level": level, "playing": playing}
+            if shape:
+                payload["shape"] = list(shape)  # [open, front] in [-1, 1], see live2d/audio.py
+            self._live2d.send("audio", payload)

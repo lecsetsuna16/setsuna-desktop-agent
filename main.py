@@ -10,25 +10,23 @@ import traceback
 import ctypes
 import json
 import time
-import random
-from pathlib import Path
 from datetime import datetime
-from typing import Any, Optional
+from typing import Optional
 from PySide6.QtCore import QObject, Signal, QTimer, Qt, QMetaObject
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication
 QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
-from resona_desktop_pet.live2d.canvas import Live2DCanvas
-from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
+from resona_desktop_pet.live2d import laugh_hold
+from resona_desktop_pet.live2d.protocol import live2d_settings
 from resona_desktop_pet.config import ConfigManager
-from resona_desktop_pet.backend import LLMBackend, TTSBackend, STTBackend, MCPManager
-from resona_desktop_pet.backend.sovits_manager import SoVITSManager
+from resona_desktop_pet.backend import LLMBackend
+from resona_desktop_pet.backend.services import RuntimeServices
+from resona_desktop_pet.audio_player import AudioPlayer
+from resona_desktop_pet.behavior_actions import BehaviorActions
+from resona_desktop_pet.timers import TimerScheduler
 from resona_desktop_pet.ui.luna.main_window import MainWindow
 from resona_desktop_pet.ui.tray_icon import TrayIcon
 from resona_desktop_pet.cleanup_manager import cleanup_manager
-from resona_desktop_pet.behavior_monitor import BehaviorMonitor
 from resona_desktop_pet.logging_utils import write_diagnostic, prune_session_logs, set_content_logging, loggable
-from resona_desktop_pet.web_server import WebServerThread, session_manager, ClientSession
-from resona_desktop_pet.web_server.session_manager import trusted_web_source
 log_dir = project_root / "logs"
 log_dir.mkdir(exist_ok=True)
 timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
@@ -59,345 +57,18 @@ class TeeLogger:
         return getattr(self.terminal, 'isatty', lambda: False)()
 def log(message):
     logging.info(message)
-class AudioPlayer(QObject):
-    playback_finished = Signal()
-    playback_started = Signal()
-    playback_failed = Signal(str)
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self._player = QMediaPlayer()
-        self._audio_output = QAudioOutput()
-        self._audio_output.setVolume(1.0)
-        self._player.setAudioOutput(self._audio_output)
-        self._player.mediaStatusChanged.connect(self._on_status_changed)
-        self._player.playbackStateChanged.connect(self._on_playback_state)
-        self._player.errorOccurred.connect(lambda error, message: self.playback_failed.emit(message))
-    def _on_playback_state(self, state):
-        if state == QMediaPlayer.PlaybackState.PlayingState:
-            self.playback_started.emit()
 
-    def play(self, file_path: str):
-        from PySide6.QtCore import QUrl
-        self._player.setSource(QUrl.fromLocalFile(file_path))
-        self._player.play()
-    def stop(self):
-        self._player.stop()
-    def _on_status_changed(self, status):
-        if status == QMediaPlayer.MediaStatus.EndOfMedia:
-            self.playback_finished.emit()
 
-class TimerScheduler(QObject):
-    def __init__(self, controller):
-        super().__init__(controller)
-        self.controller = controller
-        self.config = controller.config
-        self.project_root = controller.project_root
-        self.enabled = self.config.timer_enabled
-        self.poll_interval = max(0.1, float(self.config.timer_poll_interval))
-        self.inbox_path = self._resolve_path(self.config.timer_inbox_file)
-        self.tasks_path = self._resolve_path(self.config.timer_tasks_file)
-        self.pre_synthesize = self.config.timer_pre_synthesize
-        self.tts_idle_sec = max(0.0, float(self.config.timer_tts_idle_sec))
-        self.trigger_delay = max(0.0, float(self.config.timer_trigger_delay))
-        self._synth_inflight_id = None
-        self._synth_inflight_started_at = None
-        self._synth_inflight_last_log_at = None
-        self._last_busy = False
-        self._busy_released_at = None
-        self._timer = QTimer(self)
-        self._timer.timeout.connect(self._tick)
-        if self.enabled:
-            self._timer.start(int(self.poll_interval * 1000))
-
-    def refresh_config(self):
-        self.enabled = self.config.timer_enabled
-        self.poll_interval = max(0.1, float(self.config.timer_poll_interval))
-        self.pre_synthesize = self.config.timer_pre_synthesize
-        self.tts_idle_sec = max(0.0, float(self.config.timer_tts_idle_sec))
-        self.trigger_delay = max(0.0, float(self.config.timer_trigger_delay))
-        self.inbox_path = self._resolve_path(self.config.timer_inbox_file)
-        self.tasks_path = self._resolve_path(self.config.timer_tasks_file)
-        if self.enabled:
-            if not self._timer.isActive():
-                self._timer.start(int(self.poll_interval * 1000))
-        else:
-            self._timer.stop()
-
-    def reset(self):
-        self._synth_inflight_id = None
-        self._synth_inflight_started_at = None
-        self._synth_inflight_last_log_at = None
-        self._last_busy = False
-        self._busy_released_at = None
-        self._write_json(self.inbox_path, [])
-        self._write_json(self.tasks_path, [])
-
-    def _resolve_path(self, value: str) -> Path:
-        path = Path(value)
-        if not path.is_absolute():
-            path = self.project_root / path
-        return path
-
-    def _load_json(self, path: Path) -> list:
-        if not path.exists():
-            return []
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            if isinstance(data, list):
-                return data
-        except Exception as e:
-            log(f"[Timer] Failed to read {path}: {e}")
-        return []
-
-    def _write_json(self, path: Path, data: list):
-        try:
-            if path.parent and not path.parent.exists():
-                path.parent.mkdir(parents=True, exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
-        except Exception as e:
-            log(f"[Timer] Failed to write {path}: {e}")
-
-    def _normalize_task(self, entry: dict, now: float) -> dict:
-        task_id = entry.get("id") or f"timer_{int(now * 1000)}_{random.randint(1000, 9999)}"
-        delay_val = entry.get("time", entry.get("delay", entry.get("delay_sec", 0)))
-        try:
-            delay_sec = float(delay_val)
-        except (TypeError, ValueError):
-            delay_sec = 0.0
-        due_at = entry.get("due_at")
-        if due_at is None:
-            due_at = now + max(0.0, delay_sec)
-        try:
-            due_at = float(due_at)
-        except (TypeError, ValueError):
-            due_at = now
-        active_pack_id = getattr(self.config.pack_manager, "active_pack_id", "") or "default"
-        return {
-            "id": task_id,
-            "created_at": float(entry.get("created_at", now)),
-            "due_at": due_at,
-            "emotion": entry.get("emotion", "<E:smile>"),
-            "text_display": entry.get("text_display", ""),
-            "text_tts": entry.get("text_tts", ""),
-            "audio_path": entry.get("audio_path", ""),
-            "status": entry.get("status", "pending"),
-            "pack_id": entry.get("pack_id") or active_pack_id
-        }
-
-    def _tts_idle(self, now: float) -> bool:
-        return (now - self.controller._tts_activity_at) >= self.tts_idle_sec
-
-    def _ready_to_trigger(self, now: float) -> bool:
-        if self._busy_released_at is None:
-            return True
-        return now >= self._busy_released_at + self.trigger_delay
-
-    def _tick(self):
-        if not self.enabled:
-            return
-        now = time.time()
-        busy = self.controller.main_window.is_busy
-        if self._last_busy and not busy:
-            self._busy_released_at = now
-        self._last_busy = busy
-
-        tasks = self._load_json(self.tasks_path)
-        inbox = self._load_json(self.inbox_path)
-        if inbox:
-            for entry in inbox:
-                if isinstance(entry, dict):
-                    tasks.append(self._normalize_task(entry, now))
-            self._write_json(self.inbox_path, [])
-
-        if self.pre_synthesize and not busy and self._tts_idle(now) and self._synth_inflight_id is None:
-            for task in tasks:
-                if task.get("status") in ["pending", "ready"] and not task.get("audio_path"):
-                    task_pack_id = task.get("pack_id") or getattr(self.config.pack_manager, "active_pack_id", "") or "default"
-                    if task_pack_id != getattr(self.config.pack_manager, "active_pack_id", ""):
-                        continue
-                    log(f"[Timer] Pre-synthesize queued. id={task.get('id')} due_at={task.get('due_at')}")
-                    self._start_synthesize(task)
-                    break
-
-        updated = False
-        kept = []
-        for task in tasks:
-            status = task.get("status", "pending")
-            if status in ["done", "failed"]:
-                updated = True
-                continue
-            due_at = task.get("due_at", now)
-            try:
-                due_at = float(due_at)
-            except (TypeError, ValueError):
-                due_at = now
-
-            if not task.get("broadcasted") and due_at - now <= 10.0:
-                task_copy = task.copy()
-                task_pack_id = task_copy.get("pack_id") or getattr(self.config.pack_manager, "active_pack_id", "") or "default"
-                if task_copy.get("audio_path"):
-                    try:
-                        audio_p = Path(task_copy["audio_path"])
-                        temp_dir = self.project_root / "TEMP"
-                        if temp_dir in audio_p.parents:
-                            task_copy["audio_url"] = f"/temp/{audio_p.name}"
-                    except:
-                        pass
-                if task_copy.get("emotion"):
-                    try:
-                        rel_path = self.config.pack_manager.resolve_sprite_path(
-                            task_pack_id,
-                            self.config.default_outfit,
-                            task_copy.get("emotion")
-                        )
-                        if rel_path:
-                            task_copy["image_url"] = f"/packs/{rel_path}"
-                    except:
-                        pass
-
-                asyncio.run_coroutine_threadsafe(
-                    session_manager.broadcast_to_pack(task.get("pack_id", "default"), {
-                        "type": "timer_event",
-                        "task": task_copy,
-                        "trigger_at": due_at
-                    }),
-                    self.controller._loop
-                )
-                task["broadcasted"] = True
-                updated = True
-
-            if now >= due_at:
-                log(f"[Timer] Task due. id={task.get('id')} status={status} audio={bool(task.get('audio_path'))} busy={busy}")
-                if busy or not self._ready_to_trigger(now):
-                    log(f"[Timer] Task delayed (busy or cooldown). id={task.get('id')}")
-                    task["status"] = "ready"
-                    task.setdefault("ready_since", now)
-                    kept.append(task)
-                    updated = True
-                    continue
-                if self._trigger_task(task):
-                    log(f"[Timer] Task triggered and removed. id={task.get('id')}")
-                    updated = True
-                    continue
-                task["status"] = "ready"
-                kept.append(task)
-                updated = True
-                continue
-            kept.append(task)
-
-        if inbox or updated:
-            self._write_json(self.tasks_path, kept)
-
-    def _trigger_task(self, task: dict) -> bool:
-        task_pack_id = task.get("pack_id") or getattr(self.config.pack_manager, "active_pack_id", "") or "default"
-        active_pack_id = getattr(self.config.pack_manager, "active_pack_id", "") or "default"
-        if task_pack_id != active_pack_id:
-            log(f"[Timer] Task skipped due to inactive pack. id={task.get('id')} task_pack={task_pack_id} active_pack={active_pack_id}")
-            return True
-        text = task.get("text_display", "")
-        emotion = task.get("emotion", "<E:smile>")
-        task_id = task.get("id")
-        audio_path = task.get("audio_path")
-        if audio_path:
-            path = Path(audio_path)
-            if path.exists():
-                log(f"[Timer] Playing pre-synth audio. id={task_id} path={path}")
-                self.controller._trigger_voice_response(text, emotion, voice_file=str(path), is_behavior=False)
-                return True
-            log(f"[Timer] Audio path missing. id={task_id} path={path}")
-        timed_out = False
-        if self.pre_synthesize:
-            if self._synth_inflight_id is not None:
-                if task_id and self._synth_inflight_id == task_id:
-                    now = time.time()
-                    started_at = self._synth_inflight_started_at or now
-                    timeout_sec = max(5.0, float(self.config.sovits_timeout) + 5.0)
-                    elapsed = now - started_at
-                    if elapsed >= timeout_sec:
-                        log(f"[Timer] Synth timeout, falling back to text. id={task_id} waited={elapsed:.1f}s")
-                        self._synth_inflight_id = None
-                        self._synth_inflight_started_at = None
-                        self._synth_inflight_last_log_at = None
-                        timed_out = True
-                    else:
-                        last_log_at = self._synth_inflight_last_log_at or 0.0
-                        if now - last_log_at >= 5.0:
-                            log(f"[Timer] Awaiting synth result. id={task_id} waited={elapsed:.1f}s")
-                            self._synth_inflight_last_log_at = now
-                        return False
-                if self._synth_inflight_id is not None:
-                    log(f"[Timer] Synth busy with another task. id={task_id} inflight={self._synth_inflight_id}")
-                    return False
-            if not timed_out and self._tts_idle(time.time()) and not self.controller.main_window.is_busy:
-                log(f"[Timer] Trigger requests synth. id={task_id}")
-                self._start_synthesize(task)
-                return False
-        self.controller.main_window.show_behavior_response_with_timeout(text, emotion)
-        log(f"[Timer] Trigger fell back to text. id={task_id}")
-        return True
-
-    async def _synthesize_task(self, task: dict):
-        self.controller._mark_tts_activity()
-        text = task.get("text_tts") or task.get("text_display") or ""
-        emotion = task.get("emotion", "<E:smile>")
-        pack_id = task.get("pack_id") or getattr(self.config.pack_manager, "active_pack_id", "") or "default"
-        result = await self.controller.tts_backend.synthesize(text, emotion, pack_id=pack_id)
-        return result
-
-    def _start_synthesize(self, task: dict):
-        task_id = task.get("id")
-        if not task_id:
-            return
-        self._synth_inflight_id = task_id
-        self._synth_inflight_started_at = time.time()
-        self._synth_inflight_last_log_at = self._synth_inflight_started_at
-        log(f"[Timer] Synth start. id={task_id} text_tts_len={len(task.get('text_tts') or '')}")
-        self.controller._mark_tts_activity()
-        future = asyncio.run_coroutine_threadsafe(self._synthesize_task(task), self.controller._loop)
-        def _done(fut):
-            QTimer.singleShot(0, self, lambda: self._on_synthesize_done(task_id, fut))
-        future.add_done_callback(_done)
-
-    def _on_synthesize_done(self, task_id: str, future):
-        self._synth_inflight_id = None
-        self._synth_inflight_started_at = None
-        self._synth_inflight_last_log_at = None
-        error = None
-        result = None
-        try:
-            result = future.result()
-        except Exception as e:
-            error = str(e)
-        tasks = self._load_json(self.tasks_path)
-        updated = False
-        for task in tasks:
-            if task.get("id") != task_id:
-                continue
-            if result and getattr(result, "audio_path", None):
-                task["audio_path"] = result.audio_path
-                if getattr(result, "duration", None):
-                    task["audio_duration"] = float(result.duration)
-                    task["duration"] = float(result.duration)
-                task["status"] = task.get("status", "pending")
-                log(f"[Timer] Synth done. id={task_id} path={result.audio_path}")
-            else:
-                task["status"] = "failed"
-                task["error"] = error or getattr(result, "error", "unknown_error")
-                log(f"[Timer] Synth failed. id={task_id} error={task.get('error')}")
-            updated = True
-            break
-        if updated:
-            self._write_json(self.tasks_path, tasks)
-class ApplicationController(QObject):
-    llm_response_ready = Signal(object)
+class ApplicationController(QObject, BehaviorActions):
+    llm_response_ready = Signal(int, object)
     tts_ready = Signal(object)
-    stt_result_ready = Signal(object)
+    tts_pcm = Signal(object)
+    stt_result_ready = Signal(int, object)
+    stt_capture_ready = Signal(int)
     request_stt_start = Signal()
     request_global_show = Signal()
     llm_activity = Signal()
-    pack_switch_ready = Signal()
+    settings_updated = Signal()
     external_query_signal = Signal(str)
     def __init__(self, sovits_log_path: Optional[Path] = None):
         super().__init__()
@@ -425,8 +96,155 @@ class ApplicationController(QObject):
         self._cleanup_temp_dir()
         self._tts_activity_at = time.time()
 
+        # A copied config may refer to modules not present in this installation.
+        from importlib.util import find_spec
+        self.config.tts_unavailable = not (
+            find_spec("resona_desktop_pet.backend.tts_backend")
+            and find_spec("resona_desktop_pet.backend.sovits_manager")
+            and find_spec("PySide6.QtMultimedia") and find_spec("soundfile"))
+        self.config.stt_unavailable = not (
+            find_spec("resona_desktop_pet.backend.stt_backend")
+            and find_spec("sherpa_onnx") and find_spec("sounddevice"))
         self.gpu_vendor = "Unknown"
-        self.can_monitor_gpu = True
+        self.can_monitor_gpu = False
+        self._voice_turn = 0
+        self._stream_turn = None
+        self._voice_pending = False
+        self._conversation_generation = 0
+        self._recording_pending = False
+        self._last_llm_response = None
+        self._trigger_cooldown_end = 0
+        self._post_busy_cooldown_end = 0
+        self._last_busy_state = False
+        self._pending_triggers = []
+        self._is_chain_executing = False
+        self._chain_cancelled = False
+        self._current_sequence = []
+        self._current_sequence_idx = 0
+        self._current_chain_callback = None
+        self._action_chain_playback_connected = False
+        self._drop_tts_results = False
+        self.current_weather = {}
+        self.interaction_locked = False
+        self._cleanup_started = False
+        self._cleanup_finished = threading.Event()
+        self._settings_dialog = None
+        self.state = self._load_state()
+        self.services = RuntimeServices(self.config, sovits_log_path)
+        self.mcp_manager = self.services.tools
+        self.llm_backend = LLMBackend(self.config, log_path=llm_log_file, mcp_manager=self.mcp_manager)
+        
+        self._current_watchdog_interval = 300000
+        self.llm_backend.set_on_activity_callback(self.llm_activity.emit)
+        
+        self._loop = asyncio.new_event_loop()
+        self._loop_thread = threading.Thread(target=self._run_loop, daemon=True)
+        self._loop_thread.start()
+        self.audio_player = AudioPlayer(self)
+        self.audio_player.playback_finished.connect(self._on_audio_finished)
+        self.main_window = MainWindow(self.config)
+        self.main_window.controller = self
+        self._pending_audio_reply = None
+        self._reply_voice_text = ""
+        self._laugh_hold_id = 0
+        self.audio_player.playback_started.connect(self._on_audio_started)
+        self.audio_player.playback_failed.connect(self._on_audio_failed)
+        self._music = self.live2d_lipsync = None
+        self.main_window.character.renderer_changed.connect(self._sync_renderer)
+        self._sync_renderer()
+        self.timer_scheduler = TimerScheduler(self)
+
+        self.tray_icon = TrayIcon(self.main_window)
+        self.tray_icon.add_menu_action("Replay Last Response", self._replay_last_response)
+        self.tray_icon.show()
+
+        self.debug_panel = None
+        if self.config.debug_panel:
+            try:
+                from resona_desktop_pet.ui.debug_panel import DebugPanel
+                self.debug_panel = DebugPanel(self.config.pack_manager, self.config)
+                self.debug_panel.request_manual_response.connect(self.handle_manual_debug_response)
+                QTimer.singleShot(1000, lambda: self._add_debug_to_tray())
+            except Exception as e:
+                log(f"[Main] Failed to initialize DebugPanel: {e}")
+
+        self.main_window.stats["total_clicks"] = self.state.get("total_clicks", 0)
+        self.behavior_monitor = None
+        self._sync_behavior_monitor(startup=True)
+        self._mocker_process = None
+        if self.config.debug_trigger:
+            import subprocess
+            mocker_script = self.project_root / "tools" / "sensor_mocker.py"
+            log(f"[Debug] debugtrigger is ENABLED. Starting sensor mocker: {mocker_script}")
+            self._mocker_process = subprocess.Popen([sys.executable, str(mocker_script)], cwd=str(self.project_root))
+        self.main_window.pack_changed.connect(self._handle_pack_change)
+        self.main_window._pack_change_handler_connected = True
+        log("[PackSwitch] pack_changed signal connected")
+        self.settings_updated.connect(self._on_settings_saved, Qt.QueuedConnection)
+        self.main_window.request_query.connect(self._handle_user_query)
+        self.external_query_signal.connect(self._handle_external_query)
+        self.main_window.replay_requested.connect(self._replay_last_response)
+        self.main_window.settings_requested.connect(self._show_settings)
+        self.llm_response_ready.connect(self._handle_llm_response)
+        self.tts_ready.connect(self._handle_tts_ready)
+        self.tts_pcm.connect(self._handle_tts_pcm)
+        self.stt_result_ready.connect(self._handle_stt_result)
+        self.stt_capture_ready.connect(self._on_capture_ready)
+        self.request_stt_start.connect(self._handle_stt_request)
+        self.request_global_show.connect(self.main_window.manual_show)
+        self._trigger_check_timer = QTimer()
+        self._trigger_check_timer.timeout.connect(self._check_pending_triggers)
+        self._trigger_check_timer.start(1000)
+        self._busy_watchdog = QTimer()
+        self._busy_watchdog.setSingleShot(True)
+        self._busy_watchdog.timeout.connect(self._force_unlock)
+        self.llm_activity.connect(self._reset_busy_watchdog_from_activity)
+        self._pack_switch_pending = False
+        self._last_question_time = time.time()
+        self._idle_trigger_count = 0
+        self._idle_trigger_timer = QTimer()
+        self._idle_trigger_timer.timeout.connect(self._check_idle_trigger)
+        if self.config.idle_trigger_enabled:
+            self._idle_trigger_timer.start(1000)
+        QTimer.singleShot(2000, self._check_startup_events)
+        QTimer.singleShot(1000, self._init_hotkeys)
+        QTimer.singleShot(0, self.main_window.manual_show)
+        QTimer.singleShot(0, lambda: self._submit(self._start_services()))
+    @property
+    def is_busy(self) -> bool:
+        return self._is_chain_executing or self.main_window.is_busy or self.interaction_locked
+    @property
+    def singing_triggers_suppressed(self) -> bool:
+        character = self.main_window.character
+        music = character.local_music
+        if music.trigger_suppressed or music.pending:
+            return True
+        canvas = character._live2d
+        singing = (canvas.snapshot.get("singing") or {}) if canvas is not None else {}
+        return bool(singing.get("active", False))
+
+    def _sync_singing_trigger_guard(self):
+        if self.singing_triggers_suppressed:
+            self._pending_triggers.clear()
+            self._last_question_time = time.time()
+            if self._is_chain_executing:
+                self._cancel_action_chain()
+
+    def _submit(self, job):
+        future = asyncio.run_coroutine_threadsafe(job, self._loop)
+        def report(done):
+            if not done.cancelled() and done.exception():
+                error = done.exception()
+                logging.error("Background service failed", exc_info=(type(error), error, error.__traceback__))
+        future.add_done_callback(report)
+        return future
+
+    async def _start_services(self):
+        if self.config.behavior_enabled or (self.config.sovits_enabled and self.config.sovits_device == "cuda"):
+            await asyncio.to_thread(self._detect_gpu)
+        await self.services.configure()
+
+    def _detect_gpu(self):
         try:
             import subprocess
             log("[Main] GPU detection starting (using pnputil)...")
@@ -467,158 +285,32 @@ class ApplicationController(QObject):
                 if self.config.sovits_device == "cuda":
                     log("[Main] AMD GPU detected but SoVITS device is 'cuda'. Forcing to 'cpu' for compatibility.")
                     self.config.set("SoVITS", "device", "cpu")
-                    self.config.save()
             else:
                 log("[Main] No known discrete GPU detected (Intel or Unknown). GPU monitoring disabled.")
                 self.can_monitor_gpu = False
         except Exception as e:
             log(f"[Main] GPU detection skipped or failed: {e}")
 
-        self._stt_ready = False
-        self._last_llm_response = None
-        self._trigger_cooldown_end = 0
-        self._post_busy_cooldown_end = 0
-        self._last_busy_state = False
-        self._pending_triggers = []
-        self._is_chain_executing = False
-        self._chain_cancelled = False
-        self._current_sequence = []
-        self._current_sequence_idx = 0
-        self._current_chain_callback = None
-        self._action_chain_playback_connected = False
-        self._drop_tts_results = False
-        self.current_weather = {}
-        self.interaction_locked = False
-        self._cleanup_started = False
-        self._cleanup_finished = threading.Event()
-        self.sovits_manager = None
-        self._settings_dialog = None
-        self.state = self._load_state()
-        if self.config.sovits_enabled:
-            log("[Main] SoVITS startup begin.")
-            self.sovits_manager = SoVITSManager(
-                self.project_root,
-                self.config.sovits_api_port,
-                self.config.sovits_device,
-                self.config.sovits_model_version
-            )
-            if not self.sovits_manager.start(timeout=150, kill_existing=self.config.sovits_kill_existing):
-                QMessageBox.critical(None, "SoVITS Error", "无法启动 GPT-SoVITS 服务，请检查配置。")
-                sys.exit(1)
-        self.mcp_manager = MCPManager(self.config)
-        self.llm_backend = LLMBackend(self.config, log_path=llm_log_file, mcp_manager=self.mcp_manager)
-        
-        self._current_watchdog_interval = 300000
-        self.llm_backend.set_on_activity_callback(self.llm_activity.emit)
-        
-        self.tts_backend = TTSBackend(self.config, sovits_log_path=sovits_log_path)
-        self.stt_backend = STTBackend(self.config)
-        self._loop = asyncio.new_event_loop()
-        self._loop_thread = threading.Thread(target=self._run_loop, daemon=True)
-        self._loop_thread.start()
-        if self.config.mcp_enabled:
-            log("[Main] MCP startup begin.")
-            future = asyncio.run_coroutine_threadsafe(self.mcp_manager.start(), self._loop)
-            try:
-                future.result(timeout=self.config.mcp_startup_timeout + 5)
-            except Exception as e:
-                future.cancel()
-                log(f"[Main] MCP startup failed: {e}")
-            self.mcp_manager._clean_orphan_auto_cache()
-        self.audio_player = AudioPlayer(self)
-        self.audio_player.playback_finished.connect(self._on_audio_finished)
-        self.main_window = MainWindow(self.config)
-        self.main_window.controller = self
-        self._pending_audio_reply = None
-        self.audio_player.playback_started.connect(self._on_audio_started)
-        self.audio_player.playback_failed.connect(self._on_audio_failed)
-        from resona_desktop_pet.live2d.tools import install_live2d_tools
-        from resona_desktop_pet.live2d.audio import AudioLipSync
-        install_live2d_tools(self.mcp_manager, self.main_window.character)
-        self.live2d_lipsync = AudioLipSync(self.audio_player._player, self)
-        self.live2d_lipsync.level.connect(self.main_window.character.set_live2d_audio)
-        self.timer_scheduler = TimerScheduler(self)
-
-        self.tray_icon = TrayIcon(self.main_window)
-        self.tray_icon.add_menu_action("Replay Last Response", self._replay_last_response)
-        self.tray_icon.show()
-
-        self.debug_panel = None
-        if self.config.debug_panel:
-            try:
-                from resona_desktop_pet.ui.debug_panel import DebugPanel
-                self.debug_panel = DebugPanel(self.config.pack_manager, self.config)
-                self.debug_panel.request_manual_response.connect(self.handle_manual_debug_response)
-                QTimer.singleShot(1000, lambda: self._add_debug_to_tray())
-            except Exception as e:
-                log(f"[Main] Failed to initialize DebugPanel: {e}")
-
-        self.main_window.stats["total_clicks"] = self.state.get("total_clicks", 0)
-        self.behavior_monitor = BehaviorMonitor(self.config, self)
-        self.behavior_monitor.fullscreen_status_changed.connect(self._handle_fullscreen_status)
-        self.behavior_monitor.trigger_matched.connect(self._handle_behavior_trigger)
-        self.main_window.file_dropped.connect(self.behavior_monitor.on_file_dropped)
-        self.behavior_monitor.start()
-        self._mocker_process = None
-        if self.config.debug_trigger:
-            import subprocess
-            mocker_script = self.project_root / "tools" / "sensor_mocker.py"
-            log(f"[Debug] debugtrigger is ENABLED. Starting sensor mocker: {mocker_script}")
-            self._mocker_process = subprocess.Popen([sys.executable, str(mocker_script)], cwd=str(self.project_root))
-        self.main_window.pack_changed.connect(self._handle_pack_change)
-        self.main_window._pack_change_handler_connected = True
-        log("[PackSwitch] pack_changed signal connected")
-        self.pack_switch_ready.connect(self._finalize_ui_after_pack_change, Qt.QueuedConnection)
-        self.main_window.request_query.connect(self._handle_user_query)
-        self.external_query_signal.connect(self._handle_external_query)
-        self.main_window.replay_requested.connect(self._replay_last_response)
-        self.main_window.settings_requested.connect(self._show_settings)
-        self.llm_response_ready.connect(self._handle_llm_response)
-        self.tts_ready.connect(self._handle_tts_ready)
-        self.stt_result_ready.connect(self._handle_stt_result)
-        self.request_stt_start.connect(self._handle_stt_request)
-        self.request_global_show.connect(self.main_window.manual_show)
-        self._trigger_check_timer = QTimer()
-        self._trigger_check_timer.timeout.connect(self._check_pending_triggers)
-        self._trigger_check_timer.start(1000)
-        self._busy_watchdog = QTimer()
-        self._busy_watchdog.setSingleShot(True)
-        self._busy_watchdog.timeout.connect(self._force_unlock)
-        self.llm_activity.connect(self._reset_busy_watchdog_from_activity)
-        self._pack_switch_wait_timer = QTimer()
-        self._pack_switch_wait_timer.setInterval(500)
-        self._pack_switch_wait_timer.timeout.connect(self._check_pack_switch_ready)
-        self._pack_switch_pending = False
-        self._pack_switch_deadline = 0.0
-        self._last_question_time = time.time()
-        self._idle_trigger_count = 0
-        self.main_window.character.local_music.changed.connect(self._sync_singing_trigger_guard)
-        self._idle_trigger_timer = QTimer()
-        self._idle_trigger_timer.timeout.connect(self._check_idle_trigger)
-        if self.config.idle_trigger_enabled:
-            self._idle_trigger_timer.start(1000)
-        QTimer.singleShot(2000, self._check_startup_events)
-        QTimer.singleShot(1000, self._init_hotkeys)
-        QTimer.singleShot(500, self.main_window.manual_show)
-    @property
-    def is_busy(self) -> bool:
-        return self._is_chain_executing or self.main_window.is_busy or self.interaction_locked
-    @property
-    def singing_triggers_suppressed(self) -> bool:
+    def _sync_renderer(self):
         character = self.main_window.character
-        music = character.local_music
-        if music.trigger_suppressed or music.pending:
-            return True
-        canvas = character._live2d
-        singing = (canvas.snapshot.get("singing") or {}) if canvas is not None else {}
-        return bool(singing.get("active", False))
-
-    def _sync_singing_trigger_guard(self):
-        if self.singing_triggers_suppressed:
-            self._pending_triggers.clear()
-            self._last_question_time = time.time()
-            if self._is_chain_executing:
-                self._cancel_action_chain()
+        self.mcp_manager.remove_local_tools("live2d.local")
+        if character.local_music is not self._music:
+            self._music = character.local_music
+            self._music.changed.connect(self._sync_singing_trigger_guard)
+        if not character.live2d_enabled:
+            if self.live2d_lipsync is not None:
+                self.live2d_lipsync.timer.stop()
+                self.audio_player.ensure_player().setAudioBufferOutput(None)
+                self.live2d_lipsync.deleteLater()
+                self.live2d_lipsync = None
+            return
+        from resona_desktop_pet.live2d.tools import install_live2d_tools
+        install_live2d_tools(self.mcp_manager, character)
+        if self.live2d_lipsync is None:
+            from resona_desktop_pet.live2d.audio import AudioLipSync
+            self.live2d_lipsync = AudioLipSync(self.audio_player.ensure_player(), self)
+            self.live2d_lipsync.level.connect(character.set_live2d_audio)
+            self.audio_player.stream_pcm.connect(self.live2d_lipsync.feed_stream)
 
     def _init_hotkeys(self):
         try:
@@ -629,10 +321,7 @@ class ApplicationController(QObject):
         except Exception as e:
             log(f"[Main] Failed to register global show hotkey: {e}")
 
-        if self.config.stt_enabled:
-            log("[Main] Initializing STT hotkey and loading model...")
-            self.stt_backend.register_hotkey(lambda: self.request_stt_start.emit())
-            asyncio.run_coroutine_threadsafe(self._async_init_stt(), self._loop)
+        self.services.configure_input(self.request_stt_start.emit)
 
     def _add_debug_to_tray(self):
         try:
@@ -650,344 +339,19 @@ class ApplicationController(QObject):
 
         self.main_window.start_thinking()
 
-        QTimer.singleShot(1500, lambda: self.llm_response_ready.emit(response))
+        generation = self._conversation_generation
+        QTimer.singleShot(1500, lambda: self.llm_response_ready.emit(generation, response))
 
-    async def _async_init_stt(self):
-        success = await self.stt_backend.load_model()
-        if success:
-            log("[Main] STT Model loaded and ready.")
-            self._stt_ready = True
-        else:
-            log("[Main] STT Model loading FAILED.")
     def _force_unlock(self):
         if self.is_busy:
             log("[Watchdog] BUSY state timeout! Force unlocking to prevent freeze.")
-            self._is_chain_executing = False
-            self.main_window.finish_processing()
+            self._cancel_action_chain()
 
     def _reset_busy_watchdog_from_activity(self):
         if self._busy_watchdog.isActive():
             self._busy_watchdog.start(self._current_watchdog_interval)
     def _mark_tts_activity(self):
         self._tts_activity_at = time.time()
-
-    async def handle_web_query(self, text: str, session: ClientSession):
-        if not text.strip(): return
-        session.touch()
-        
-        current_pack_id = session.pack_id
-        if not current_pack_id or current_pack_id == "default":
-            current_pack_id = self.config.pack_manager.active_pack_id
-            session.pack_id = current_pack_id
-            
-        current_outfit = session.outfit or self.config.default_outfit
-            
-        pm = self.config.pack_manager
-        
-        thinking_texts = []
-        if self.config.thinking_text_enabled:
-            thinking_path = pm.get_path("logic", "thinking", pack_id=current_pack_id)
-            if not thinking_path or not thinking_path.exists():
-                pack_root = pm.packs_dir / current_pack_id
-                fallback_path = pack_root / "logic" / "thinking.json"
-                if fallback_path.exists():
-                    thinking_path = fallback_path
-            if thinking_path and thinking_path.exists():
-                try:
-                    with open(thinking_path, "r", encoding="utf-8") as f:
-                        thinking_texts = json.load(f)
-                except: pass
-        
-        def get_random_think_text():
-            entry = random.choice(thinking_texts) if thinking_texts else "Thinking..."
-            if isinstance(entry, dict):
-                val = entry.get("text", "Thinking...")
-                return str(val) if val is not None else "Thinking..."
-            return str(entry)
-
-        think_text = get_random_think_text()
-        
-        if threading.current_thread() != threading.main_thread():
-            QTimer.singleShot(0, self.main_window.start_thinking)
-        else:
-            self.main_window.start_thinking()
-        
-        think_img_url = None
-        rel_path = pm.resolve_sprite_path(current_pack_id, current_outfit, "<E:thinking>")
-        if rel_path:
-            think_img_url = f"/packs/{rel_path}"
-
-        await session.websocket.send_json({
-            "type": "status", 
-            "state": "thinking", 
-            "text": think_text,
-            "image_url": think_img_url
-        })
-        await session_manager.broadcast_all({"type": "status", "state": "busy"})
-        
-        stop_thinking_event = asyncio.Event()
-        
-        async def rotate_thinking_text():
-            if not self.config.thinking_text_switch or not thinking_texts:
-                return
-            
-            await asyncio.sleep(self.config.thinking_text_time)
-            
-            while not stop_thinking_event.is_set():
-                new_text = get_random_think_text()
-                try:
-                    await session.websocket.send_json({
-                        "type": "status",
-                        "state": "thinking", 
-                        "text": new_text,
-                    })
-                except:
-                    break
-                
-                try:
-                    await asyncio.wait_for(stop_thinking_event.wait(), timeout=self.config.thinking_text_switch_time)
-                except asyncio.TimeoutError:
-                    continue 
-                except asyncio.CancelledError:
-                    break
-
-        rotation_task = asyncio.create_task(rotate_thinking_text())
-
-        try:
-            source = trusted_web_source(getattr(session, "client_type", None))
-            response = await self.llm_backend.query(text, history=session.history, pack_id=current_pack_id, source=source)
-            
-            stop_thinking_event.set()
-            if not rotation_task.done():
-                rotation_task.cancel()
-                try: await rotation_task
-                except: pass
-            
-            if response.error:
-                await session.websocket.send_json({"type": "error", "message": response.error})
-            else:
-                audio_path = None
-                duration = 0.0
-                if self.config.sovits_enabled and response.text_tts:
-                     tts_res = await self.tts_backend.synthesize(
-                         response.text_tts, 
-                         response.emotion, 
-                         pack_id=current_pack_id
-                     )
-                     if tts_res.audio_path:
-                         p = Path(tts_res.audio_path)
-                         if "TEMP" in p.parts:
-                             audio_path = f"/temp/{p.name}"
-                         else:
-                             audio_path = f"/temp/{p.name}"
-                         duration = tts_res.duration
-
-                image_url = None
-                if response.emotion:
-                    pm = self.config.pack_manager
-                    rel_path = pm.resolve_sprite_path(
-                        current_pack_id, 
-                        current_outfit, 
-                        response.emotion
-                    )
-                    if rel_path:
-                        image_url = f"/packs/{rel_path}"
-
-                await session.websocket.send_json({
-                    "type": "speak",
-                    "text": response.text_display,
-                    "emotion": response.emotion,
-                    "audio_url": audio_path,
-                    "duration": duration,
-                    "image_url": image_url
-                })
-                
-
-        except Exception as e:
-            stop_thinking_event.set()
-            rotation_task.cancel()
-            await session.websocket.send_json({"type": "error", "message": str(e)})
-            traceback.print_exc()
-        
-        idle_image_url = None
-        try:
-            from resona_desktop_pet.web_server.server import resolve_idle_image
-            idle_image_url = resolve_idle_image(self, current_pack_id, current_outfit)
-        except Exception:
-            idle_image_url = None
-        await session.websocket.send_json({"type": "status", "state": "idle", "image_url": idle_image_url})
-        await session_manager.broadcast_all({"type": "status", "state": "idle"})
-        
-        if threading.current_thread() != threading.main_thread():
-            QTimer.singleShot(0, self.main_window.finish_processing)
-        else:
-            self.main_window.finish_processing()
-
-    async def handle_web_settings_update(self, settings: dict, session: ClientSession):
-        session.touch()
-        updated = False
-        
-        if "stt_silence_threshold" in settings:
-            try:
-                val = float(settings["stt_silence_threshold"])
-                self.config.set("STT", "silence_threshold", val)
-                updated = True
-            except: pass
-            
-        if "stt_max_duration" in settings:
-            try:
-                val = float(settings["stt_max_duration"])
-                self.config.set("STT", "max_duration", val)
-                updated = True
-            except: pass
-            
-        if updated:
-            self.config.save()
-            self._on_settings_saved() 
-            
-            await session_manager.broadcast_all({
-                "type": "config_updated",
-                "config": {
-                    "stt_max_duration": self.config.stt_max_duration,
-                    "stt_silence_threshold": self.config.stt_silence_threshold
-                }
-            })
-            
-    async def handle_web_pack_switch(self, pack_id: str, session: ClientSession):
-        session.touch()
-        
-        log(f"[Web] Session {session.session_id} switching to pack {pack_id}")
-        
-        try:
-            session.pack_id = pack_id
-            session.outfit = None 
-            
-            from resona_desktop_pet.web_server.server import get_initial_pack_state
-            
-            pack_state = get_initial_pack_state(self, pack_id=pack_id, outfit_id=None)
-            
-
-            await session.websocket.send_json({
-                "type": "handshake_ack", 
-                "session_id": session.session_id,
-                "config": {
-                    "stt_max_duration": self.config.stt_max_duration,
-                    "stt_silence_threshold": self.config.stt_silence_threshold,
-                    "sovits_enabled": self.config.sovits_enabled,
-                    "text_read_speed": self.config.text_read_speed,
-                    "base_display_time": self.config.base_display_time,
-                    **pack_state
-                }
-            })
-            
-        except Exception as e:
-            log(f"[Web] Pack switch failed: {e}")
-            await session.websocket.send_json({"type": "error", "message": f"Pack switch failed: {str(e)}"})
-
-    async def handle_web_start_recording(self, session: ClientSession):
-        session.touch()
-        
-        current_pack_id = session.pack_id
-        if not current_pack_id or current_pack_id == "default":
-            current_pack_id = self.config.pack_manager.active_pack_id
-            
-        pm = self.config.pack_manager
-        listening_texts = []
-        if self.config.listening_text_enabled:
-            listening_path = pm.get_path("logic", "listening", pack_id=current_pack_id)
-            if not listening_path or not listening_path.exists():
-                pack_root = pm.packs_dir / current_pack_id
-                fallback_paths = [
-                    pack_root / "logic" / "recording.json",
-                    pack_root / "logic" / "listening.json"
-                ]
-                for candidate in fallback_paths:
-                    if candidate.exists():
-                        listening_path = candidate
-                        break
-            if listening_path and listening_path.exists():
-                try:
-                    with open(listening_path, "r", encoding="utf-8") as f:
-                        listening_texts = json.load(f)
-                except: pass
-        
-        listen_text_entry = random.choice(listening_texts) if listening_texts else "Listening..."
-        if isinstance(listen_text_entry, dict):
-            val = listen_text_entry.get("text", "Listening...")
-            listen_text = str(val) if val is not None else "Listening..."
-        else:
-            listen_text = str(listen_text_entry)
-        
-        listen_img_url = None
-        rel_path = pm.resolve_sprite_path(current_pack_id, session.outfit or self.config.default_outfit, "<E:thinking>")
-        if rel_path:
-            listen_img_url = f"/packs/{rel_path}"
-
-        await session.websocket.send_json({
-            "type": "status", 
-            "state": "listening",
-            "text": listen_text,
-            "image_url": listen_img_url
-        })
-        
-        if threading.current_thread() != threading.main_thread():
-            QTimer.singleShot(0, lambda: self.main_window.set_listening(True))
-        else:
-            self.main_window.set_listening(True)
-
-    async def handle_web_audio(self, file_path: str, session: ClientSession):
-        session.touch()
-        log(f"[Web] handle_web_audio start path={file_path}")
-        
-        if threading.current_thread() != threading.main_thread():
-            QTimer.singleShot(0, lambda: self.main_window.set_listening(False))
-        else:
-            self.main_window.set_listening(False)
-
-        await session.websocket.send_json({
-            "type": "status", 
-            "state": "busy",
-            "text": "Processing audio..."
-        })
-        
-        timeout_sec = float(self.config.stt_max_duration) + 15.0
-        try:
-            res = await asyncio.wait_for(
-                asyncio.to_thread(self.stt_backend.recognize_file, file_path),
-                timeout=timeout_sec
-            )
-        except asyncio.TimeoutError:
-            res = None
-            log(f"[Web] handle_web_audio stt timeout after {timeout_sec}s")
-        if res:
-            log(f"[Web] handle_web_audio stt done error={res.error} text_len={len(res.text) if res and res.text else 0}")
-        
-        try:
-            os.remove(file_path)
-        except: pass
-
-        if not res:
-             await session.websocket.send_json({"type": "error", "message": "STT timeout"})
-             idle_image_url = None
-             try:
-                 from resona_desktop_pet.web_server.server import resolve_idle_image
-                 idle_image_url = resolve_idle_image(self, session.pack_id, session.outfit or self.config.default_outfit)
-             except Exception:
-                 idle_image_url = None
-             await session.websocket.send_json({"type": "status", "state": "idle", "image_url": idle_image_url})
-        elif res.error:
-             await session.websocket.send_json({"type": "error", "message": res.error})
-             idle_image_url = None
-             try:
-                 from resona_desktop_pet.web_server.server import resolve_idle_image
-                 idle_image_url = resolve_idle_image(self, session.pack_id, session.outfit or self.config.default_outfit)
-             except Exception:
-                 idle_image_url = None
-             await session.websocket.send_json({"type": "status", "state": "idle", "image_url": idle_image_url})
-        else:
-             log(f"[Web] handle_web_audio transcription={loggable(res.text)}")
-             await session.websocket.send_json({"type": "transcription", "text": res.text})
-             await self.handle_web_query(res.text, session)
 
     def _handle_external_query(self, text: str):
         # ExternalAPI clients are not the person at the desktop: no tools, no memory writes.
@@ -1002,26 +366,40 @@ class ApplicationController(QObject):
             log(f"[Main] Program is busy, ignoring user query: {loggable(text)}")
             return
             
+        self._voice_turn += 1
+        self._voice_pending = False
+        self._drop_tts_results = False
         log(f"[Main] User query received: {loggable(text)}")
+        if self._try_chat_trigger(text, source):
+            return
+        if self.config.llm_mode == "cloud" and not self.config.get_llm_config()["api_key"].strip():
+            self.main_window.show_behavior_response_with_timeout("请先在设置的 LLM 页填写 API Key，或配置本地模型。", "<E:smile>")
+            return
         self._last_question_time = time.time()
         self._idle_trigger_count = 0
         self._current_watchdog_interval = 300000
         self._busy_watchdog.start(self._current_watchdog_interval)
         self.main_window.start_thinking()
-        asyncio.run_coroutine_threadsafe(self._query_llm(text, source), self._loop)
+        self._submit(self._query_llm(text, source, self._conversation_generation,
+                                     self.config.pack_manager.active_pack_id))
 
-
-    async def _query_llm(self, text: str, source: str = "desktop"):
-        
+    async def _query_llm(self, text, source, generation, pack_id):
+        if generation != self._conversation_generation:
+            return
         try:
-            response = await self.llm_backend.query(text, pack_id=self.config.pack_manager.active_pack_id, source=source)
-            self.llm_response_ready.emit(response)
+            self.services.warm_voice()
+            response = await self.llm_backend.query(text, pack_id=pack_id, source=source)
+            if generation == self._conversation_generation:
+                self.llm_response_ready.emit(generation, response)
         except Exception as e:
             log(f"[Main] LLM query failed: {type(e).__name__}: {loggable(e)}")
             from resona_desktop_pet.backend.llm_backend import LLMResponse
-            self.llm_response_ready.emit(LLMResponse(error=str(e)))
+            if generation == self._conversation_generation:
+                self.llm_response_ready.emit(generation, LLMResponse(error=str(e)))
 
-    def _handle_llm_response(self, response):
+    def _handle_llm_response(self, generation, response):
+        if generation != self._conversation_generation:
+            return
         self._last_llm_response = response
         log(f"[Main] LLM response returned. Error={loggable(response.error) if response.error else None}")
         
@@ -1044,18 +422,53 @@ class ApplicationController(QObject):
             tts_lang=tts_lang_for_trigger,
             skip_tts=getattr(response, "skip_tts", False),
         )
-    def _handle_tts_ready(self, result):
+    def _handle_tts_pcm(self, item):
+        turn, shown, rate, data = item
+        if (turn != self._voice_turn or self._drop_tts_results or self._pack_switch_pending
+                or self._cleanup_started or not self.config.sovits_enabled):
+            return
+        if self._stream_turn != turn:
+            if shown and (self.is_busy or self.main_window.io.edit.toPlainText().strip()):
+                # Discard the entire late utterance, not just its first packet.
+                self._voice_turn += 1
+                self._voice_pending = False
+                return
+            self._stream_turn = turn
+            self.main_window.set_speaking(True)
+            self._pending_audio_reply = None if shown else (self._current_text, self._current_emotion)
+        self._mark_tts_activity()
+        self._reset_busy_watchdog_from_activity()
+        self.audio_player.push_pcm(rate, data)
+
+    def _handle_tts_ready(self, item):
+        turn, result, shown = item
+        if turn != self._voice_turn:
+            return
+        self._voice_pending = False
         log(f"[Main] TTS synthesized ready. Success={not result.error}")
         if self._drop_tts_results or self._pack_switch_pending:
             log("[Main] Dropping TTS result due to pack switch.")
             return
         self._mark_tts_activity()
-        if result.error:
-            self._show_error_response("sovits_timeout_error", result.error)
+        if getattr(result, "streamed", False) is True and self._stream_turn == turn:
+            # A transport error after playback began must never replay the prefix.
+            self.audio_player.finish_pcm()
+            return
+        if result.error or not self.config.sovits_enabled:
+            log("[TTS] Voice unavailable, keeping the text reply.")
+            self.main_window.set_speaking(False)
+            if not shown:
+                self.main_window.show_behavior_response_with_timeout(self._current_text, self._current_emotion)
+            self._busy_watchdog.stop()
             return
         if result.audio_path:
+            # During a cold start the user may already be writing the next message.
+            # Never clear that draft or replay the text animation and action.
+            if shown and (self.is_busy or self.main_window.io.edit.toPlainText().strip()):
+                return
+            self.main_window.set_speaking(True)
             self._mark_tts_activity()
-            self._pending_audio_reply = (self._current_text, self._current_emotion)
+            self._pending_audio_reply = None if shown else (self._current_text, self._current_emotion)
             self.audio_player.play(result.audio_path)
         else:
             self.main_window.set_speaking(False)
@@ -1066,17 +479,60 @@ class ApplicationController(QObject):
         reply, self._pending_audio_reply = self._pending_audio_reply, None
         if reply is not None:
             self.main_window.show_response(*reply)
+            self._start_laugh_hold(reply[1])
+
+    def _start_laugh_hold(self, emotion):
+        """Keep laugh only for the leading laugh of the voice, then smile (see live2d/laugh_hold.py)."""
+        self._laugh_hold_id += 1
+        if (emotion or "").split("|")[0].strip() != "<E:laugh>" or not self.main_window.character.live2d_enabled:
+            return
+        if not live2d_settings(self.config)[1].get("laugh_hold"):
+            return
+        try:
+            levels = laugh_hold.file_levels(self.audio_player.source)
+        except Exception as e:
+            log(f"[Live2D] Laugh hold could not read the voice: {e}")
+            levels = []
+        seconds = laugh_hold.hold_seconds(self._reply_voice_text, levels)
+        log(f"[Live2D] Laugh for {seconds:.2f}s, then smile.")
+        hold_id, hold_ms = self._laugh_hold_id, int(seconds * 1000)
+        QTimer.singleShot(hold_ms, lambda: self._end_laugh_hold(hold_id, emotion, hold_ms))
+
+    def _end_laugh_hold(self, hold_id, emotion, hold_ms):
+        """Switch once the voice itself has played hold_ms: it starts 0.3-0.7 s after PlayingState."""
+        if hold_id != self._laugh_hold_id or self.main_window.character.current_emotion != emotion:
+            return
+        position = self.audio_player.voice_position_ms()
+        if position is not None and hold_ms - position > 10:
+            QTimer.singleShot(hold_ms - position, lambda: self._end_laugh_hold(hold_id, emotion, hold_ms))
+            return
+        self.main_window.set_emotion("<E:smile>")
 
     def _on_audio_failed(self, message):
         self._pending_audio_reply = None
+        if self._is_chain_executing:
+            self._cancel_action_chain()
+            return
+        if self._stream_turn == self._voice_turn:
+            self._stream_turn = None
+            self._voice_turn += 1
+            self._voice_pending = False
+            self._busy_watchdog.stop()
+            self.main_window.set_speaking(False)
+            self.main_window.show_behavior_response_with_timeout(self._current_text, self._current_emotion)
+            return
         self._show_error_response("sovits_timeout_error", message)
 
     def _on_audio_finished(self):
         try:
+            self._stream_turn = None
             log("[Main] Audio playback finished.")
             self._mark_tts_activity()
             self.main_window.set_speaking(False)
-            self.main_window.on_audio_complete()
+            if self.main_window.is_displaying_text or self.main_window.is_processing:
+                self.main_window.on_audio_complete()
+            else:
+                self.main_window.character.local_music.start_pending()
             self._busy_watchdog.stop()
         except OverflowError as e:
             log(f"[Main] OverflowError in _on_audio_finished: {e}")
@@ -1089,8 +545,10 @@ class ApplicationController(QObject):
             if not hasattr(self, '_loop'):
                 return
 
+            from resona_desktop_pet.web_server import WebServerThread
+            from resona_desktop_pet.web_server.handlers import WebHandlers
             self.web_server_thread = WebServerThread(
-                self, 
+                WebHandlers(self),
                 self._loop,
                 self.config.html_host,
                 self.config.html_port,
@@ -1120,6 +578,11 @@ class ApplicationController(QObject):
     def _trigger_voice_response(self, text, emotion, voice_file=None, is_behavior=False, tts_text=None, tts_lang=None, skip_tts=False):
         if is_behavior and self.config.disable_actions:
             return
+        self._voice_turn += 1
+        self._voice_pending = False
+        self._drop_tts_results = False
+        self._reply_voice_text = tts_text or text or ""
+        self._laugh_hold_id += 1  # a new reply cancels a pending laugh -> smile switch
         v_path = None
         if voice_file:
             voice_path = Path(voice_file)
@@ -1145,330 +608,52 @@ class ApplicationController(QObject):
             self._mark_tts_activity()
             self.audio_player.play(str(v_path))
         elif self.config.sovits_enabled and not is_behavior and not skip_tts:
-            log("[Main] Handing over to SoVITS synthesis chain.")
-            self.main_window.set_speaking(True)
+            self._voice_pending = True
+            # Showing a reply consumes a queued track if speech is not active.
+            # For an introduction, start the track only after audio completion.
+            show_early = not self.services.voice_ready and not self.main_window.character.local_music.pending
+            if show_early:
+                self._busy_watchdog.stop()
+                self.main_window.show_behavior_response_with_timeout(text, emotion)
+            else:
+                self.main_window.set_speaking(True)
             self._mark_tts_activity()
-            asyncio.run_coroutine_threadsafe(self._generate_tts(tts_text or text, emotion, language=tts_lang), self._loop)
+            # Laugh timing on opted-in models uses a complete waveform.
+            stream = (self.config.voice_streaming and self.audio_player.can_stream()
+                      and not ((emotion or "").startswith("<E:laugh>")
+                               and live2d_settings(self.config)[1].get("laugh_hold")))
+            self._submit(self._generate_tts(tts_text or text, emotion, tts_lang, self._voice_turn,
+                                           show_early, stream=stream))
         else:
             log("[Main] No audio source available, showing text response with timeout.")
             self.main_window.set_speaking(False)
             self.main_window.show_behavior_response_with_timeout(text, emotion)
-    async def _generate_tts(self, text: str, emotion: str, language: Optional[str] = None):
+    async def _generate_tts(self, text, emotion, language, turn, shown, *, stream=False):
         self._mark_tts_activity()
 
         if not language and self.config.use_pack_settings:
             language = self.config.pack_manager.get_info("tts_language", "ja")
 
-        result = await self.tts_backend.synthesize(text, emotion, language=language)
-        self.tts_ready.emit(result)
-    def _handle_behavior_trigger(self, actions: list):
-        if self.singing_triggers_suppressed:
-            self._sync_singing_trigger_guard()
-            return
-        if not actions or self.main_window.manual_hidden: return
-        if self._pack_switch_pending: return
-        if self.config.disable_actions: return
-        if self.interaction_locked: return
-        if self.main_window.is_processing or self.main_window.is_listening:
-            return
+        def deliver(rate, data):
+            if turn == self._voice_turn and not self._cleanup_started:
+                self.tts_pcm.emit((turn, shown, rate, data))
 
-        if self.is_busy:
-            return
+        result = await self.services.synthesize(text, emotion, language=language,
+                                                current=lambda: turn == self._voice_turn,
+                                                on_pcm=deliver if stream else None)
+        self.tts_ready.emit((turn, result, shown))
 
-        if self.config.idle_trigger_enabled:
-            self._halve_idle_time()
-
-        now = time.time()
-        is_debug = self.config.debug_trigger
-        if is_debug:
-            self._execute_actions_chain(actions)
-            return
-        if self.is_busy or now < self._trigger_cooldown_end:
-            if not self._pending_triggers:
-                self._pending_triggers.append(actions)
-        else:
-            self._trigger_cooldown_end = now + self.config.trigger_cooldown
-            self._execute_actions_chain(actions)
-    def _check_pending_triggers(self):
-        if self.singing_triggers_suppressed:
-            self._sync_singing_trigger_guard()
-            return
-        now = time.time()
-        if self.config.disable_actions:
-            if self._pending_triggers:
-                self._pending_triggers = []
-            return
-        if self._last_busy_state and not self.main_window.is_busy:
-            self._post_busy_cooldown_end = now + self.config.post_busy_delay
-        self._last_busy_state = self.main_window.is_busy
-        if self._pending_triggers and not self.is_busy and now >= self._post_busy_cooldown_end and now >= self._trigger_cooldown_end:
-            log("[Main] Executing pending trigger from queue.")
-            trigger = self._pending_triggers.pop(0)
-            self._trigger_cooldown_end = now + self.config.trigger_cooldown
-            self._execute_actions_chain(trigger)
-
-
-    def _check_idle_trigger(self):
-        if self.singing_triggers_suppressed:
-            self._last_question_time = time.time()
-            return
-        if not self.config.idle_trigger_enabled:
-            return
-        if self.is_busy:
-            return
-        now = time.time()
-        elapsed = now - self._last_question_time
-        start_delay = self.config.idle_trigger_start_delay
-        if elapsed < start_delay:
-            return
-        probability = self.config.idle_trigger_probability
-        min_triggers = self.config.idle_trigger_min_triggers
-        adjusted_elapsed = elapsed - start_delay
-        seconds_passed = int(adjusted_elapsed)
-        if seconds_passed <= 0:
-            return
-        if self._idle_trigger_count < min_triggers:
-            if random.random() < probability or self._idle_trigger_count < seconds_passed * probability:
-                self._trigger_idle_question()
-        else:
-            if random.random() < probability:
-                self._trigger_idle_question()
-
-    def _trigger_idle_question(self):
-        if self.singing_triggers_suppressed:
-            return
-        if self.is_busy:
-            return
-        self._idle_trigger_count += 1
-        log(f"[Main] Idle trigger activated (count: {self._idle_trigger_count})")
-        prompt = self.config.idle_trigger_prompt
-        self._last_question_time = time.time()
-        self.main_window.start_thinking()
-        asyncio.run_coroutine_threadsafe(self._query_llm_idle(prompt), self._loop)
-
-    async def _query_llm_idle(self, prompt: str):
-        try:
-            response = await self.llm_backend.query_idle(prompt, pack_id=self.config.pack_manager.active_pack_id)
-            self.llm_response_ready.emit(response)
-        except Exception as e:
-            log(f"[Main] Idle LLM query failed: {e}")
-            from resona_desktop_pet.backend.llm_backend import LLMResponse
-            self.llm_response_ready.emit(LLMResponse(error=str(e)))
-
-    def _halve_idle_time(self):
-        elapsed = time.time() - self._last_question_time
-        halved = elapsed / 2
-        self._last_question_time = time.time() - halved
-        log(f"[Main] Idle time halved: {elapsed:.1f}s -> {halved:.1f}s (remaining)")
-
-    def _cancel_action_chain(self):
-        self._chain_cancelled = True
-        self._is_chain_executing = False
-        self._drop_tts_results = True
-        self._current_sequence = []
-        self._current_sequence_idx = 0
-        self._pending_triggers = []
-        if self._current_chain_callback:
-            if self._action_chain_playback_connected:
-                try: self.audio_player.playback_finished.disconnect(self._current_chain_callback)
-                except: pass
-                self._action_chain_playback_connected = False
-        self._current_chain_callback = None
-        try:
-            self.audio_player.stop()
-        except Exception:
-            pass
-        try:
-            self.main_window.set_speaking(False)
-            self.main_window.finish_processing()
-        except Exception:
-            pass
-        try:
-            self._busy_watchdog.stop()
-        except Exception:
-            pass
-    def _execute_actions_chain(self, actions):
-        if self.singing_triggers_suppressed:
-            return
-        if self.config.disable_actions:
-            return
-        if self.config.action_bring_to_front and not self.config.always_on_top:
-            self.main_window.manual_show()
-
-        self._is_chain_executing = True
-        self._chain_cancelled = False
-        self._current_sequence = actions
-        self._current_sequence_idx = 0
-
-        self._current_chain_callback = None
-
-        def execute_next():
-            if self.singing_triggers_suppressed:
-                self._cancel_action_chain()
-                return
-            if self._chain_cancelled:
-                return
-            if self.config.disable_actions:
-                self._chain_cancelled = True
-                self._is_chain_executing = False
-                return
-            if self._current_sequence_idx >= len(self._current_sequence):
-                if self._current_chain_callback and self._action_chain_playback_connected:
-                    try: self.audio_player.playback_finished.disconnect(self._current_chain_callback)
-                    except: pass
-                    self._action_chain_playback_connected = False
-                self._current_chain_callback = None
-                self._is_chain_executing = False
-                return
-
-            action = self._current_sequence[self._current_sequence_idx]
-            self._current_sequence_idx += 1
-
-            if action.get("type") == "random_group":
-                branches = action.get("branches", [])
-                if branches:
-                    selected = random.choices(branches, weights=[b.get("weight", 1.0) for b in branches])[0]
-                    self._current_sequence = selected.get("actions", []) + self._current_sequence[self._current_sequence_idx:]
-                    self._current_sequence_idx = 0
-                execute_next()
-                return
-
-            if action.get("type") == "delay":
-
-                try:
-                    sec_val = action.get("sec", 1.0)
-
-                    sec = float(sec_val) if sec_val is not None else 1.0
-
-                    sec = max(0.0, min(sec, 300.0))
-                    delay_ms = int(sec * 1000)
-                    QTimer.singleShot(delay_ms, execute_next)
-                except (ValueError, TypeError, OverflowError) as e:
-                    log(f"[Main] Delay action 参数错误: {action.get('sec')}, 错误: {e}")
-
-                    execute_next()
-                return
-
-            if action.get("type") == "speak":
-                if not self._action_chain_playback_connected:
-                    self.audio_player.playback_finished.connect(execute_next)
-                    self._action_chain_playback_connected = True
-                self._trigger_voice_response(action.get("text", ""), action.get("emotion", "<E:smile>"), action.get("voice_file"), is_behavior=True)
-                return
-
-            self._execute_single_action(action)
-            execute_next()
-
-        self._current_chain_callback = execute_next
-        execute_next()
-    def _unlock_interaction(self):
-        self.interaction_locked = False
-        self.main_window.set_hard_lock(False)
-        self.main_window.manual_show()
-    def _execute_single_action(self, action):
-        atype = action.get("type")
-        mw = self.main_window
-        if atype == "move_to":
-            pos = action.get("pos", "bottom_right")
-            screen = QApplication.primaryScreen().availableGeometry()
-            if pos == "top_left": mw.move(20, 20)
-            elif pos == "bottom_right": mw.move(screen.width() - mw.width() - 20, screen.height() - mw.height() - 20)
-        elif atype == "fade_out":
-            mw.fade_to(action.get("opacity", 0.3))
-            mw.set_fade_recovery(action.get("hover_recovery", 0.0))
-            fade_sec = action.get("sec")
-            if fade_sec:
-                try:
-                    sec = float(fade_sec)
-                    sec = max(0.0, min(sec, 300.0))
-                    QTimer.singleShot(int(sec * 1000), lambda: mw.fade_to(1.0))
-                except (ValueError, TypeError, OverflowError):
-                    pass
-        elif atype == "lock_interaction":
-            duration = action.get("sec", 0.0)
-            try:
-                dur = float(duration) if duration is not None else 0.0
-                dur = max(0.0, min(dur, 300.0))
-                if dur > 0:
-                    self.interaction_locked = True
-                    mw.set_hard_lock(True, highlight=True)
-                    QTimer.singleShot(int(dur * 1000), self._unlock_interaction)
-            except (ValueError, TypeError, OverflowError):
-                pass
-        elif atype == "physics_add_directional_acceleration":
-            if mw.physics_bridge:
-                engine = mw.physics_bridge.engine
-                try:
-                    direction = int(action.get("direction", 1))
-                except (ValueError, TypeError):
-                    direction = 1
-                try:
-                    magnitude = float(action.get("magnitude", 0.0))
-                except (ValueError, TypeError):
-                    magnitude = 0.0
-                direction = max(1, min(direction, 8))
-                dirs = [
-                    (1, 0),
-                    (1, -1),
-                    (0, -1),
-                    (-1, -1),
-                    (-1, 0),
-                    (-1, 1),
-                    (0, 1),
-                    (1, 1)
-                ]
-                dx, dy = dirs[direction - 1]
-                engine.accel_x += dx * magnitude
-                engine.accel_y += dy * magnitude
-                engine.accel_enabled = True
-        elif atype == "physics_disable_temporarily":
-            if mw.physics_bridge:
-                try:
-                    sec = float(action.get("sec", 1.0))
-                except (ValueError, TypeError):
-                    sec = 1.0
-                sec = max(0.0, min(sec, 300.0))
-                mw.physics_bridge.set_enabled(False)
-                QTimer.singleShot(int(sec * 1000), lambda: mw.physics_bridge.set_enabled(True))
-        elif atype == "physics_multiply_forces":
-            if mw.physics_bridge:
-                engine = mw.physics_bridge.engine
-                try:
-                    multiplier = float(action.get("multiplier", 1.0))
-                except (ValueError, TypeError):
-                    multiplier = 1.0
-                try:
-                    sec = float(action.get("sec", 1.0))
-                except (ValueError, TypeError):
-                    sec = 1.0
-                sec = max(0.0, min(sec, 300.0))
-                mw._physics_force_token += 1
-                token = mw._physics_force_token
-                mw._physics_force_restore = (engine.gravity, engine.accel_x, engine.accel_y)
-                engine.gravity *= multiplier
-                engine.accel_x *= multiplier
-                engine.accel_y *= multiplier
-                def restore():
-                    if getattr(mw, "_physics_force_token", 0) == token and mw.physics_bridge:
-                        restore_vals = getattr(mw, "_physics_force_restore", None)
-                        if restore_vals:
-                            engine.gravity, engine.accel_x, engine.accel_y = restore_vals
-                QTimer.singleShot(int(sec * 1000), restore)
-        elif atype == "exit_app":
-            log("[Main] Exit action triggered.")
-            self.force_exit()
-        else:
-            if self.config.plugins_enabled:
-                pm = self.config.pack_manager
-                if atype in pm.plugin_action_map:
-                    pid = pm.plugin_action_map[atype]
-                    module = pm.loaded_plugins.get(pid)
-                    if module:
-                        log(f"[Main] Forwarding action '{atype}' to plugin '{pid}'")
-                        params = action.get("params", [])
-                        threading.Thread(target=module.execute_action, args=(atype, params), daemon=True).start()
     def _handle_pack_change(self, pack_id: str):
         log(f"[PackSwitch] Start: requested={pack_id} current_active={self.config.pack_manager.active_pack_id} project_root={self.project_root}")
+        self._conversation_generation += 1
+        self._last_llm_response = self._pending_audio_reply = None
+        self._current_text = self._current_emotion = self._reply_voice_text = ""
+        self._laugh_hold_id += 1
+        if self._recording_pending:
+            self._recording_pending = False
+            self._loop.call_soon_threadsafe(self.services.cancel_recording)
+            self.main_window.set_listening(False)
+        self._pack_switch_pending = True
         self._cancel_action_chain()
         self.main_window.hide()
         if hasattr(self, "timer_scheduler"):
@@ -1499,76 +684,11 @@ class ApplicationController(QObject):
         
         self.config.save()
         self.config.load()
-        if not self.config.sovits_enabled:
-            try:
-                log(f"[PackSwitch] Pre-refresh config: active_pack={self.config.get('General','active_pack','')} default_outfit={self.config.default_outfit}")
-                self.main_window.refresh_from_config()
-                self.main_window.manual_show()
-            except Exception as e:
-                print(f"[PackSwitch] ERROR during pre-refresh: {e}")
-                traceback.print_exc()
-        else:
-            log("[PackSwitch] Deferring UI refresh until SoVITS ready")
-        
-        log("[PackSwitch] Reloading backends")
-        self.tts_backend.reload_config()
-        self.llm_backend.history.clear()
-        self.behavior_monitor.load_triggers()
-
-        self._pack_switch_pending = True
-        self._pack_switch_deadline = time.time() + 75
-        if not self._pack_switch_wait_timer.isActive():
-            self._pack_switch_wait_timer.start()
-        log(f"[PackSwitch] Wait start: pending={self._pack_switch_pending} deadline={self._pack_switch_deadline} sovits_enabled={self.config.sovits_enabled}")
-
-        if self.config.sovits_enabled:
-            def wait_for_sovits_then_show():
-                if self.sovits_manager.is_running():
-                    print("[PackSwitch] SoVITS is already running, skipping restart.")
-                    self.tts_backend.reload_config()
-                    self.pack_switch_ready.emit()
-                    return
-
-                print("[PackSwitch] Starting SoVITS and waiting for API...")
-                try:
-                    success = self.sovits_manager.start(timeout=120, kill_existing=True)
-                    print(f"[PackSwitch] SoVITS start finished. Success={success}")
-                    self.pack_switch_ready.emit()
-                except Exception as e:
-                    print(f"[PackSwitch] CRITICAL ERROR in wait_for_sovits_then_show: {e}")
-                    traceback.print_exc()
-                    self.pack_switch_ready.emit()
-            
-            thread = threading.Thread(target=wait_for_sovits_then_show, daemon=True)
-            print(f"[PackSwitch] Starting background thread: {thread.name}")
-            thread.start()
-        else:
-            print("[PackSwitch] SoVITS disabled, emitting signal directly.")
-            self.pack_switch_ready.emit()
-
-    def _check_pack_switch_ready(self):
-        if not self._pack_switch_pending:
-            if self._pack_switch_wait_timer.isActive():
-                self._pack_switch_wait_timer.stop()
-            return
-        if self.config.sovits_enabled:
-            ready = self.sovits_manager.is_running()
-        else:
-            ready = True
-        timed_out = time.time() >= self._pack_switch_deadline
-        if ready or timed_out:
-            self._pack_switch_wait_timer.stop()
-            self._pack_switch_pending = False
-            self._finalize_ui_after_pack_change()
-
-    def _finalize_ui_after_pack_change(self):
-        print("[PackSwitch] Finalizing UI refresh (triggered by signal)...")
+        self._sync_behavior_monitor()
+        self._submit(self.services.configure())
         try:
-            if self._pack_switch_wait_timer.isActive():
-                self._pack_switch_wait_timer.stop()
             self._pack_switch_pending = False
             self._drop_tts_results = False
-            self.config.load()
             if hasattr(self, "timer_scheduler"):
                 self.timer_scheduler.refresh_config()
             print(f"[PackSwitch] Finalize config: active_pack={self.config.get('General','active_pack','')} default_outfit={self.config.default_outfit}")
@@ -1605,33 +725,55 @@ class ApplicationController(QObject):
             self._trigger_voice_response(text, emotion, audio, is_behavior=True)
         self._is_chain_executing = False
     def _replay_last_response(self):
-        if not self._last_llm_response: return
+        if not self._last_llm_response or self.is_busy or self._voice_pending:
+            return
         log("[Main] Replaying last response...")
         self.main_window.start_thinking()
-        self._handle_llm_response(self._last_llm_response)
+        self._handle_llm_response(self._conversation_generation, self._last_llm_response)
     def _handle_stt_request(self):
-        if not self._stt_ready: return
-        if self.stt_backend.is_recording():
-            self.stt_backend.stop_recording()
+        if not self.config.stt_enabled or (self.is_busy and not self._recording_pending):
             return
-        log("[STT] Recording started...")
-        self.main_window.set_input_locked(True)
-        self.main_window.set_listening(True, username=self.config.username)
-        asyncio.run_coroutine_threadsafe(self.stt_backend.start_recording(on_complete=lambda r: self.stt_result_ready.emit(r)), self._loop)
-    def _handle_stt_result(self, result):
+        if not self._recording_pending:
+            self._recording_pending = True
+            self._voice_turn += 1
+            self._voice_pending = False
+            self.main_window.set_input_locked(True)
+            self.main_window.is_processing = True
+            self.main_window.text_display_timer.stop()
+            self.main_window.io.show_status("正在准备听写…")
+        generation = self._conversation_generation
+        self._submit(self.services.toggle_recording(
+            lambda result: self.stt_result_ready.emit(generation, result),
+            lambda: self.stt_capture_ready.emit(generation)))
+
+    def _on_capture_ready(self, generation):
+        if generation == self._conversation_generation and self._recording_pending and self.config.stt_enabled:
+            self.main_window.set_listening(True, username=self.config.username)
+
+    def _handle_stt_result(self, generation, result):
+        if generation != self._conversation_generation:
+            return
+        self._recording_pending = False
+        self.main_window.is_processing = False
+        if self._cleanup_started:
+            return
+        if not self.config.stt_enabled:
+            self.main_window.finish_processing()
+            self.main_window.set_listening(False)
+            return
         if result.error:
             log(f"[STT] Error: {result.error}")
         log(f"[STT] Result: '{loggable(result.text)}'")
         self.main_window.set_listening(False)
         self.main_window.set_input_locked(False)
         if result.text:
-            self.main_window.io.edit.setText(result.text)
             self._handle_user_query(result.text)
         else:
-            self.main_window.io.show_status("未检测到语音")
+            self.main_window.io.show_status("听写暂不可用" if result.error else "未检测到语音")
             QTimer.singleShot(2000, self.main_window.finish_processing)
     def _handle_fullscreen_status(self, hidden):
-        self.main_window.set_fullscreen_hidden(hidden)
+        if self.config.behavior_enabled:
+            self.main_window.set_fullscreen_hidden(hidden)
     def _check_startup_events(self):
         enabled = self.config.weather_enabled
         log(f"[Main] Startup events check. Weather enabled: {enabled}")
@@ -1687,9 +829,18 @@ class ApplicationController(QObject):
                 except OSError:
                     pass
 
+    def _open_control_panel(self):
+        if self._cleanup_started:
+            return
+        if not self.main_window.isVisible() or self.main_window.isMinimized():
+            self.main_window.manual_show()
+            self.main_window.showNormal()
+        self._show_settings()
+
     def _show_settings(self):
         from resona_desktop_pet.ui.settings_dialog import SettingsDialog
-        if self._settings_dialog and self._settings_dialog.isVisible():
+        if self._settings_dialog:
+            self._settings_dialog.showNormal()
             self._settings_dialog.raise_()
             self._settings_dialog.activateWindow()
             return
@@ -1703,11 +854,72 @@ class ApplicationController(QObject):
         self._settings_dialog.raise_()
         self._settings_dialog.activateWindow()
 
+    def _sync_behavior_monitor(self, startup=False):
+        """Qt owns a single monitor. A rapid re-enable waits for thread exit."""
+        from importlib.util import find_spec
+        monitor = self.behavior_monitor
+        if not self.config.behavior_enabled:
+            # A newly enabled monitor has a fresh rule history. The Qt-side
+            # debounce and queued events must have the same lifetime.
+            self._pending_triggers.clear()
+            self._trigger_cooldown_end = self._post_busy_cooldown_end = 0
+            self._last_busy_state = False
+            if monitor and monitor.running:
+                self.main_window.file_dropped.disconnect(monitor.on_file_dropped)
+                monitor.trigger_matched.disconnect(self._handle_behavior_trigger)
+                monitor.fullscreen_status_changed.disconnect(self._handle_fullscreen_status)
+                monitor.stop()
+                if self._is_chain_executing:
+                    self._cancel_action_chain()
+                self.main_window.set_fullscreen_hidden(False)
+            return
+        if monitor:
+            if monitor.running:
+                monitor.load_triggers()
+            return
+        if self._cleanup_started or not find_spec("resona_desktop_pet.behavior_monitor"):
+            return
+        from resona_desktop_pet.behavior_monitor import BehaviorMonitor
+        self.behavior_monitor = monitor = BehaviorMonitor(self.config, self)
+        monitor.fullscreen_status_changed.connect(self._handle_fullscreen_status)
+        monitor.trigger_matched.connect(self._handle_behavior_trigger)
+        self.main_window.file_dropped.connect(monitor.on_file_dropped)
+        monitor.finished.connect(self._behavior_finished)
+        monitor.start()
+        if not startup and self.gpu_vendor == "Unknown":
+            self._submit(asyncio.to_thread(self._detect_gpu))
+
+    def _behavior_finished(self):
+        monitor = self.sender()
+        if monitor is self.behavior_monitor:
+            self.behavior_monitor = None
+            monitor.deleteLater()
+            if not self._cleanup_started and not monitor.running and self.config.behavior_enabled:
+                self._sync_behavior_monitor()
+
     def _on_settings_saved(self):
         log("[Main] Config updated via settings dialog.")
+        os.environ.pop("RESONA_SETSUNA_FORM_FOR_SESSION", None)
         self.config.load()
         set_content_logging(self.config.log_conversation)
-        self.behavior_monitor.load_triggers()
+        self._sync_behavior_monitor()
+        if not self.config.sovits_enabled and (self._voice_pending or self.audio_player.streaming):
+            self._voice_turn += 1
+            if self.audio_player.streaming:
+                self.audio_player.stop()
+                self._stream_turn = None
+                self._pending_audio_reply = None
+            self._voice_pending = False
+            self._busy_watchdog.stop()
+            if self.main_window.is_speaking:
+                self.main_window.set_speaking(False)
+                self.main_window.show_behavior_response_with_timeout(self._current_text, self._current_emotion)
+        self.services.configure_input(self.request_stt_start.emit)
+        self._submit(self.services.configure())
+        if self.config.idle_trigger_enabled:
+            self._idle_trigger_timer.start(1000)
+        else:
+            self._idle_trigger_timer.stop()
         if hasattr(self, "timer_scheduler"):
             self.timer_scheduler.refresh_config()
         if self.main_window:
@@ -1741,6 +953,10 @@ class ApplicationController(QObject):
                 # Registered services clean up independently; one failure must
                 # not prevent closing MCP transports or the background loop.
                 try:
+                    try:
+                        asyncio.run_coroutine_threadsafe(self.services.close(), self._loop).result(timeout=10)
+                    except Exception:
+                        logging.exception("Service shutdown failed")
                     cleanup_manager.cleanup()
                 finally:
                     if self._loop.is_running():
@@ -1776,7 +992,8 @@ def run_as_admin():
     # runpy temporarily sets argv[0] to main.py. Re-enter the bootstrap so a
     # pythonw child retains dependency setup and a real diagnostic output log.
     bootstrap = project_root / "run_live2d.py"
-    entry = bootstrap if bootstrap.is_file() else Path(__file__).resolve()
+    entry = (bootstrap if bootstrap.is_file() and (os.environ.get("RESONA_SETSUNA_FORM_FOR_SESSION") or "--setsuna-fullbody-v110" in sys.argv or "--setsuna-chibi" in sys.argv)
+             else Path(__file__).resolve())
     args = [str(entry), *sys.argv[1:]]
     if "--log-file" not in args:
         args.extend(["--log-file", str(log_file)])
@@ -1802,6 +1019,7 @@ def run_as_admin():
 def main():
     import argparse
     parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--control-panel", action="store_true")
     parser.add_argument("--log-file", type=str, default=None)
     args, unknown = parser.parse_known_args()
 
@@ -1812,16 +1030,32 @@ def main():
         sovits_log_file = log_dir / f"sovits_{ts_part}.log"
         llm_log_file = log_dir / f"llm_{ts_part}.log"
         
+    from resona_desktop_pet.panel_instance import PanelInstance
+    from PySide6.QtGui import QIcon
+    # A pythonw shortcut does not pass through run.bat's portable FFmpeg setup.
+    import shutil
+    ffmpeg = project_root / "ffmpeg" / "bin"
+    if (ffmpeg / "ffmpeg.exe").is_file() and not shutil.which("ffmpeg"):
+        os.environ["PATH"] = str(ffmpeg) + os.pathsep + os.environ.get("PATH", "")
+    app = QApplication(sys.argv)
+    app.setQuitOnLastWindowClosed(False)
+    app.setWindowIcon(QIcon(str(project_root / "icon.ico")))
+    instance = PanelInstance(project_root, app)
+    if instance.notify():
+        return
+
     prune_session_logs(log_dir)
     if not isinstance(sys.stdout, TeeLogger):
         sys.stdout = TeeLogger(log_file, sys.stdout)
         sys.stderr = sys.stdout
     logging.basicConfig(level=logging.INFO, format='%(asctime)s [%(levelname)s] %(name)s: %(message)s', handlers=[logging.StreamHandler(sys.stdout)], force=True)
 
+    if not (project_root / "config.cfg").exists():
+        shutil.copyfile(project_root / "config.example.cfg", project_root / "config.cfg")
     config = ConfigManager(str(project_root / "config.cfg"))
     needs_admin = False
     trigger_path = config.pack_manager.get_path("logic", "triggers")
-    if trigger_path and trigger_path.exists():
+    if config.behavior_enabled and trigger_path and trigger_path.exists():
         try:
             with open(trigger_path, "r", encoding="utf-8") as f:
                 triggers = json.load(f)
@@ -1837,14 +1071,23 @@ def main():
     if needs_admin and sys.platform == 'win32' and not is_admin():
         accepted = run_as_admin()
         sys.exit(0 if accepted else 1)
-    app = QApplication(sys.argv)
-    app.setQuitOnLastWindowClosed(False)
+    try:
+        if not instance.listen():
+            return
+    except RuntimeError as exc:
+        from PySide6.QtWidgets import QMessageBox
+        QMessageBox.warning(None, "雪菜桌宠 · 启动失败", str(exc))
+        sys.exit(1)
     controller = ApplicationController(sovits_log_path=sovits_log_file)
+    instance.requested.connect(controller._open_control_panel)
+    if args.control_panel:
+        QTimer.singleShot(0, controller._open_control_panel)
     app.aboutToQuit.connect(controller.cleanup)
     exit_code = app.exec()
     controller.cleanup()
     if not controller._cleanup_finished.wait(15):
         os._exit(1)
+    instance.close()
     sys.exit(exit_code)
 if __name__ == "__main__":
     main()

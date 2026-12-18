@@ -7,7 +7,7 @@ from resona_desktop_pet.backend.llm_backend import ConversationHistory, LLMBacke
 
 class _Config(SimpleNamespace):
     def get_llm_config(self):
-        return {"model_type": 2, "model_name": "test-model", "api_key": "k", "base_url": ""}
+        return {"model_type": 2, "model_name": "test-model", "api_key": "k", "base_url": "", "vision": True}
 
     def get_ocr_config(self):
         return {}
@@ -16,7 +16,8 @@ class _Config(SimpleNamespace):
 class QueryHistoryTests(unittest.TestCase):
     def test_successful_reply_is_recorded_in_history(self):
         backend = object.__new__(LLMBackend)
-        backend.config = _Config(skills_enabled=False, enable_time_context=False, enable_ip_context=False)
+        backend.config = _Config(skills_enabled=False, enable_time_context=False, enable_ip_context=False,
+                                 screen_vision_on=False)
         backend._mcp_manager = None
         backend._ip_context = None
         backend._active_model_signature = (2, "test-model", "k", "")
@@ -43,13 +44,14 @@ class QueryHistoryTests(unittest.TestCase):
             backend = object.__new__(LLMBackend)
             backend.config = _Config(skills_enabled=False, enable_time_context=False, enable_ip_context=False)
             backend.config.get_ocr_config = lambda: {"vlm_enabled": with_image}
+            backend.config.screen_vision_on = with_image
             backend._ip_context = None
             backend._active_model_signature = (2, "test-model", "k", "")
             backend.history = ConversationHistory()
             backend._mcp_manager = (SimpleNamespace(enabled=True, has_tools=lambda: True,
                 get_tools=lambda **_: [{"type": "function", "function": {"name": "test_tool"}}],
                 max_tool_rounds=2) if with_tools else None)
-            backend._prepare_image_base64 = lambda: "synthetic-image"
+            backend._prepare_vision_image_base64 = lambda: "synthetic-image"
             backend._build_messages = lambda *a, **k: [{"role": "user", "content": "processed question"}]
             backend._build_messages_with_image = lambda *a, **k: [{"role": "user", "content": [
                 {"type": "text", "text": "processed question"},

@@ -2,7 +2,7 @@ import json
 from PySide6.QtCore import QTimer, Qt, QUrl
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox, QSlider, QTextEdit, QFileDialog
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
-from .protocol import EXPRESSIONS, MOTIONS, LOOKS
+from .protocol import LOOKS, available_motions, available_sing_commands
 from .audio import AudioLipSync
 from .mouse_gaze import HINT
 
@@ -11,16 +11,19 @@ class Live2DControls(QDialog):
     def __init__(self, character, parent=None):
         super().__init__(parent)
         self.character = character
-        self.setWindowTitle("雪菜 Live2D · 14 表情与唱歌测试")
+        expressions = character._live2d.expressions
+        self.setWindowTitle(f"雪菜 Live2D · {len(expressions)} 表情与唱歌测试")
         self.resize(520, 580)
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
         layout = QVBoxLayout(self)
         intro = QLabel("可在这里测试基础表情、动作、视线与音频口型。\n聊天时 DeepSeek 使用同一动作接口；呼吸与自然眨眼自动运行。")
+        if "laugh" not in expressions and "smile_closed" in expressions:
+            intro.setText(intro.text() + "\n当前模型没有 laugh，旧指令会显示为 smile_closed（闭眼笑）。")
         intro.setText(intro.text() + "\n" + HINT)
         intro.setWordWrap(True)
         layout.addWidget(intro)
-        self.expression = QComboBox(); self.expression.addItems(EXPRESSIONS)
-        self.motion = QComboBox(); self.motion.addItems(MOTIONS)
+        self.expression = QComboBox(); self.expression.addItems(expressions)
+        self.motion = QComboBox(); self.motion.addItems(available_motions(character.parent().config))
         self.look = QComboBox(); self.look.addItems(LOOKS)
         for title, field in (("表情", self.expression), ("动作", self.motion), ("视线", self.look)):
             row = QHBoxLayout(); row.addWidget(QLabel(title)); row.addWidget(field); layout.addLayout(row)
@@ -31,12 +34,20 @@ class Live2DControls(QDialog):
             button = QPushButton(label); button.clicked.connect(callback); row.addWidget(button)
         layout.addLayout(row)
         row = QHBoxLayout()
-        for label, payload in (("唱歌动作（16秒循环）", {"command": "start", "duration_seconds": 16}), ("停止唱歌", {"command": "stop"})):
+        sing_commands = available_sing_commands(character.parent().config)
+        for label, payload in (
+            ("唱歌动作（16秒循环）", {"command": "start", "duration_seconds": 16}),
+            ("停止唱歌", {"command": "stop"}),
+            ("单手独唱（8秒）", {"command": "solo_line"}),
+            ("持麦致意（9秒）", {"command": "thanks"}),
+        ):
+            if payload["command"] not in sing_commands:
+                continue
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, value=payload: self.run("sing", value))
             row.addWidget(button)
         layout.addLayout(row)
-        layout.addWidget(QLabel("唱歌为模型动作，不含歌曲音频；入场与退场各约 4.2 秒。"))
+        layout.addWidget(QLabel("唱歌为模型动作，不含歌曲音频；立绘入场约 2.4 秒、退场约 2.6 秒。"))
         row = QHBoxLayout()
         for label, state in (("待机", "idle"), ("思考", "thinking"), ("聆听", "listening")):
             button = QPushButton(label); button.clicked.connect(lambda checked=False, value=state: character.set_live2d_activity(value)); row.addWidget(button)

@@ -31,7 +31,7 @@ class TrayIcon(QSystemTrayIcon):
         self.setToolTip(f"Setsuna Desktop Pet - {self.config.character_name}")
 
     def _setup_menu(self):
-        menu = QMenu()
+        self._menu = menu = QMenu()
         menu.setStyleSheet("QMenu { background-color: #2d2d2d; border: 1px solid #555; border-radius: 5px; padding: 5px; } QMenu::item { color: white; padding: 8px 25px; border-radius: 3px; } QMenu::item:selected { background-color: #404040; } QMenu::separator { height: 1px; background: #555; margin: 5px 10px; }")
         
         show_action = QAction("Show/Hide", self)
@@ -39,7 +39,7 @@ class TrayIcon(QSystemTrayIcon):
         menu.addAction(show_action)
         menu.addSeparator()
         
-        settings_action = QAction("Settings", self)
+        settings_action = QAction("中控面板 · Settings", self)
         settings_action.triggered.connect(self._on_settings)
         menu.addAction(settings_action)
         menu.addSeparator()

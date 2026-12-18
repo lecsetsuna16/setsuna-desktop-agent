@@ -57,6 +57,14 @@ def _show_error(message):
 
 
 def main():
+    # A legacy full-body shortcut selects the current model as well.
+    key = "RESONA_SETSUNA_FORM_FOR_SESSION"
+    if any(x in sys.argv[1:] for x in ("--setsuna-fullbody-v104", "--setsuna-fullbody-v110")):
+        os.environ[key] = "fullbody_v110"
+    elif "--setsuna-chibi" in sys.argv[1:]:
+        os.environ[key] = "chibi"
+    else:
+        os.environ.setdefault(key, "live2d")
     root = Path(__file__).resolve().parent
     os.chdir(root)
     if sys.stdout is None or sys.stderr is None:

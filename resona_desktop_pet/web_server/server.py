@@ -11,11 +11,12 @@ import threading
 import json
 import os
 import shutil
+import uuid
 import time
 import websockets
 from pathlib import Path
 from typing import Optional
-from .session_manager import SessionManager
+from .session_manager import session_manager
 from resona_desktop_pet.utils.audio_utils import convert_to_wav
 
 @asynccontextmanager
@@ -42,7 +43,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-session_manager = SessionManager()
 controller_ref = None
 main_loop = None
 BEACON_PORT = 50123
@@ -237,8 +237,9 @@ async def websocket_endpoint(websocket: WebSocket):
         if not session:
             session = session_manager.create_session(pack_id, 20)
         
+        session.select_pack(pack_id)
+        session.socket_loop = asyncio.get_running_loop()
         session.websocket = websocket
-        session.pack_id = pack_id
         session.client_type = client_type
         session.touch()
         
@@ -259,6 +260,8 @@ async def websocket_endpoint(websocket: WebSocket):
 
         while True:
             msg = await websocket.receive_json()
+            if session.websocket is not websocket:
+                break
             session.touch()
             msg_type = msg.get("type")
 
@@ -266,14 +269,14 @@ async def websocket_endpoint(websocket: WebSocket):
                 text = msg.get("text", "")
                 if text and controller_ref and main_loop:
                     asyncio.run_coroutine_threadsafe(
-                        controller_ref.handle_web_query(text, session),
+                        controller_ref.handle_web_query(text, session, session.origin),
                         main_loop
                     )
 
             elif msg_type == "start_recording":
                 if controller_ref and main_loop:
                     asyncio.run_coroutine_threadsafe(
-                        controller_ref.handle_web_start_recording(session),
+                        controller_ref.handle_web_start_recording(session, session.origin),
                         main_loop
                     )
             
@@ -327,7 +330,7 @@ async def websocket_endpoint(websocket: WebSocket):
                          pack_id = settings["active_pack"]
                          print(f"Switching pack to: {pack_id}")
                          asyncio.run_coroutine_threadsafe(
-                             controller_ref.handle_web_pack_switch(pack_id, session),
+                             controller_ref.handle_web_pack_switch(pack_id, session, websocket),
                              main_loop
                          )
                     else:
@@ -349,54 +352,42 @@ async def upload_audio(
 ):
     if not controller_ref:
         return JSONResponse({"error": "Backend not ready"}, status_code=503)
-    print(f"[Web] upload_audio received session_id={session_id} filename={getattr(file, 'filename', None)} content_type={getattr(file, 'content_type', None)}")
-
     session = session_manager.get_session(session_id)
     if not session:
-        print(f"[Web] upload_audio invalid session_id={session_id}")
         return JSONResponse({"error": "Invalid session"}, status_code=404)
+    if not controller_ref.config.stt_enabled:
+        return JSONResponse({"error": "请先安装并开启 STT"}, status_code=409)
+    if not main_loop or not main_loop.is_running() or session.websocket is None:
+        return JSONResponse({"error": "Audio session offline"}, status_code=503)
 
-    upload_dir = Path(controller_ref.config.html_upload_dir)
-    if not upload_dir.is_absolute():
-        upload_dir = Path(controller_ref.project_root) / upload_dir
-        
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    print(f"[Web] upload_audio upload_dir={upload_dir}")
-    
-    filename = f"web_audio_{session_id}_{int(asyncio.get_event_loop().time())}.wav"
-    file_path = upload_dir / filename
-    
+    origin = session.origin
+    upload_dir = Path(controller_ref.project_root) / controller_ref.config.html_upload_dir
+    source = upload_dir / f"web_audio_{uuid.uuid4().hex}.wav"
+    converted = source.with_name(f"{source.stem}_converted.wav")
+    dispatched = False
     try:
-        with open(file_path, "wb") as buffer:
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        with source.open("xb") as buffer:
             shutil.copyfileobj(file.file, buffer)
+        if not convert_to_wav(source, converted):
+            return JSONResponse({"error": "Audio conversion failed. Check ffmpeg."}, status_code=500)
+        job = controller_ref.handle_web_audio(str(converted), session, origin)
         try:
-            size = file_path.stat().st_size
+            future = asyncio.run_coroutine_threadsafe(job, main_loop)
         except Exception:
-            size = None
-        print(f"[Web] upload_audio saved file_path={file_path} size={size}")
+            job.close()
+            raise
+        # The callback also covers cancellation before the coroutine starts.
+        future.add_done_callback(lambda _: converted.unlink(missing_ok=True))
+        dispatched = True
+        return {"status": "processing"}
+    except Exception as exc:
+        return JSONResponse({"error": str(exc)}, status_code=500)
+    finally:
+        source.unlink(missing_ok=True)
+        if not dispatched:
+            converted.unlink(missing_ok=True)
 
-        converted_path = file_path.with_name(f"{file_path.stem}_converted.wav")
-        ok = convert_to_wav(file_path, converted_path)
-        print(f"[Web] upload_audio convert_to_wav ok={ok} src={file_path} dst={converted_path}")
-        if ok:
-            file_path.unlink()
-            file_path = converted_path
-        else:
-            try:
-                file_path.unlink()
-            except Exception:
-                pass
-            return JSONResponse({"error": "Audio conversion failed. Ensure ffmpeg is available in PATH."}, status_code=500)
-
-        print(f"[Web] upload_audio dispatch handle_web_audio path={file_path}")
-        asyncio.run_coroutine_threadsafe(
-            controller_ref.handle_web_audio(str(file_path), session),
-            main_loop
-        )
-        return {"status": "processing", "path": str(file_path)}
-    except Exception as e:
-        print(f"[Web] upload_audio exception: {e}")
-        return JSONResponse({"error": str(e)}, status_code=500)
 
 @app.get("/")
 async def get_index():

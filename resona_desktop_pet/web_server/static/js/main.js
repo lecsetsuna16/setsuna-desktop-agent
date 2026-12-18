@@ -9,6 +9,7 @@ let socket;
 let sessionId = localStorage.getItem('resona_session_id');
 let packId = localStorage.getItem('resona_pack_id') || 'default';
 let currentConfig = {};
+let requestedPack = null;
 const scheduledTimerEvents = new Map();
 
 const statusIndicator = document.getElementById('status-indicator');
@@ -39,6 +40,7 @@ packSelect.addEventListener('change', (e) => {
     const newPackId = e.target.value;
     if (newPackId && newPackId !== currentConfig.active_pack) {
         if (confirm(`Switch to pack "${newPackId}"? This may take a few seconds.`)) {
+            requestedPack = newPackId;
             socket.send(JSON.stringify({
                 type: 'settings_update',
                 settings: {
@@ -111,6 +113,7 @@ function connect() {
     };
 
     socket.onclose = () => {
+        requestedPack = null;
         console.log('[WS] Disconnected');
         statusIndicator.className = 'status-dot disconnected';
         setTimeout(connect, 3000);
@@ -202,6 +205,17 @@ function handleMessage(msg) {
         sessionId = msg.session_id;
         localStorage.setItem('resona_session_id', sessionId);
         currentConfig = msg.config || {};
+        // Keep following the desktop until an explicit switch is acknowledged.
+        if (requestedPack && currentConfig.active_pack === requestedPack) {
+            packId = requestedPack;
+            localStorage.setItem('resona_pack_id', packId);
+        }
+        requestedPack = null;
+        // A replacement socket will never receive the old turn's idle event.
+        if (textInput.disabled && !isSpeaking && !isRecording && !isInitializingRecording) {
+            textInput.value = '';
+            unlockInput();
+        }
         
         updateCharacter(currentConfig);
         updateSettingsUI(currentConfig);

@@ -1,6 +1,7 @@
 import json
 import unittest
-from resona_desktop_pet.live2d.protocol import validate_perform, validate_sing, tool_definitions
+from unittest.mock import patch
+from resona_desktop_pet.live2d.protocol import available_sing_commands, validate_perform, validate_sing, tool_definitions
 
 
 class Live2DProtocolTests(unittest.TestCase):
@@ -9,7 +10,7 @@ class Live2DProtocolTests(unittest.TestCase):
         self.assertEqual(payload, {'expression':'neutral','motion':'nod','look':'center','intensity':.6,'hold_ms':1800})
 
     def test_unsupported_or_nonfinite_commands_rejected(self):
-        for invalid in ({'motion':'wave'},{'expression':'blush'},{'look':'behind'}, {'intensity':float('nan')},
+        for invalid in ({'motion':'head_pat'},{'expression':'blush'},{'look':'behind'}, {'intensity':float('nan')},
                         {'intensity':float('inf')},{'intensity':-1},{'intensity':True},{'hold_ms':False},
                         {'hold_ms':9000},{'hold_ms':1.2},{'ParamAngleX':30},{'_error':'bad JSON'}):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
@@ -35,6 +36,23 @@ class Live2DProtocolTests(unittest.TestCase):
                     {'duration_seconds': float('nan')}, {'command': 'hug'}, {'ParamArmAction': 2.5}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 validate_sing(bad)
+
+    def test_sing_commands_follow_model_groups(self):
+        for groups, commands, timing in (
+            ({"SoloLine": [{"File": "solo_line.motion3.json"}],
+              "StageThanks": [{"File": "stage_thanks.motion3.json"}]},
+             ["start", "stop", "solo_line", "thanks"], "2.4秒"),
+            ({"TiptoeWave": [{"File": "tiptoe_wave.motion3.json"}]}, ["start", "stop"], "0.6秒"),
+        ):
+            with self.subTest(commands=commands), patch(
+                "resona_desktop_pet.live2d.protocol._motion_groups", return_value=groups
+            ):
+                definition = next(t["function"] for t in tool_definitions(
+                    sing_commands=available_sing_commands(None)) if t["function"]["name"] == "setsuna_sing")
+                self.assertEqual(definition["parameters"]["properties"]["command"]["enum"], commands)
+                self.assertIn(timing, definition["description"])
+                for command in commands:
+                    self.assertEqual(validate_sing({"command": command})["command"], command)
 
 
 if __name__ == '__main__':

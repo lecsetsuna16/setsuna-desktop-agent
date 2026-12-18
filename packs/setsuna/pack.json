@@ -2,7 +2,7 @@
     "pack_info": {
         "id": "setsuna_v1",
         "name": "小木曾雪菜",
-        "description": "来自《白色相簿2》的桌面陪伴包。包含了雪菜的复杂性格设定与专属语音引擎。 ",
+        "description": "桌宠外观和语音资源，使用通用系统模板。",
         "version": "1.0.0",
         "author": "User"
     },
@@ -28,14 +28,13 @@
             }
         ],
         "sovits_model": {
-            "vits_weights": "models/sovits/setsuna_e8_s712.pth",
-            "gpt_weights": "models/sovits/setsuna-e15.ckpt",
-            "version": "v2ProPlus"
+            "vits_weights": "models/sovits/setsuna_ext_normal_e12_s708.pth",
+            "gpt_weights": "models/sovits/setsuna_ext_normal-e25.ckpt",
+            "version": "v2"
         },
         "live2d": {
-            "enabled": true,
-            "model": "assets/live2d/v081l_b/setsuna_psd2live_v001.model3.json",
-            "prompt": "prompts/character_prompt_live2d_v003.txt",
+            "enabled": false,
+            "model": "assets/live2d/fullbody_v110/setsuna_psd2live_v001.model3.json",
             "scale": 0.75
         }
     },
@@ -44,11 +43,7 @@
         "prompts": [
             {
                 "id": "default",
-                "path": "prompts/new_prompt.txt"
-            },
-            {
-                "id": "live2d_v003",
-                "path": "prompts/character_prompt_live2d_v003.txt"
+                "path": "prompts/SOUL.txt"
             }
         ],
         "interaction_configs": {

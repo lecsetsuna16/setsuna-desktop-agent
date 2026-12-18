@@ -1,5 +1,6 @@
 """Read-only global modifier/cursor sampling; never registers or swallows keys."""
 import ctypes
+import math
 import sys
 from PySide6.QtCore import QObject, QTimer, QPoint
 from PySide6.QtGui import QCursor
@@ -28,6 +29,17 @@ def cursor_target(cursor, eye, character_size):
     return max(-1.0, min(1.0, x)), max(-1.0, min(1.0, y))
 
 
+def fullbody_target(dx, dy, width, height):
+    """Local coordinates in Qt device-independent pixels. Positive y looks up."""
+    def map_axis(d, span):
+        # A tiny quiet zone around the face suppresses jitter at high DPI.
+        m = max(0.0, abs(d) - 1.75)
+        return math.copysign(math.tanh(m / span * 1.28), d) if m else 0.
+    horizontal = max(135., min(width * .94, height * .62))
+    vertical = max(104., height * (.365 if dy >= 0 else .46))
+    return map_axis(dx, horizontal), map_axis(dy, vertical)
+
+
 class MouseGazeController(QObject):
     def __init__(self, window):
         super().__init__(window)
@@ -44,12 +56,21 @@ class MouseGazeController(QObject):
         window = self.window
         was_active = self.active
         canvas = window.character._live2d
-        active = bool(canvas is not None and window.isVisible()
-                      and not window.input_hard_locked and self.key_reader())
+        calibrated = bool(getattr(canvas, "fullbody_v110", False))
+        active = bool(canvas is not None and window.isVisible() and not window.input_hard_locked
+                      and (not calibrated or (canvas.snapshot.get("ready") and canvas.isVisible()
+                                              and not window.isMinimized())) and self.key_reader())
         if active:
-            bounds = window.character.content_rect()
-            eye = window.character.mapToGlobal(QPoint(bounds.center().x(), bounds.top() + round(bounds.height() * .22)))
-            x, y = cursor_target(self.cursor_reader(), eye, bounds.size())
+            if calibrated:
+                gaze = canvas.snapshot.get("mouse_gaze") or {}
+                ax, ay = gaze.get("anchor", (.5, .154))
+                pos = canvas.mapFromGlobal(self.cursor_reader())
+                w, h = canvas.width(), canvas.height()
+                x, y = fullbody_target(pos.x() - ax*w, ay*h - pos.y(), w, h)
+            else:
+                bounds = window.character.content_rect()
+                eye = window.character.mapToGlobal(QPoint(bounds.center().x(), bounds.top() + round(bounds.height() * .22)))
+                x, y = cursor_target(self.cursor_reader(), eye, bounds.size())
             canvas.send('mouse_gaze', {'active': True, 'x': x, 'y': y})
             if not self.active:
                 window.cancel_idle_fade()
