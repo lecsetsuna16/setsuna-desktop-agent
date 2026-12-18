@@ -96,6 +96,14 @@ class ModulesTest(unittest.TestCase):
             public = z.read("packs/setsuna/prompts/SOUL.txt").decode("utf-8")
             self.assertIn("{{SETSUNA_EXPRESSION_RULES}}", public)
             self.assertNotIn("角色核心", public)
+            self.assertIn("小木曾雪菜", public)
+            self.assertEqual(public.count("{{SETSUNA_EXPRESSION_RULES}}"), 1)
+            dialogue = [json.loads(line) for line in public.splitlines() if line.startswith("{\"")]
+            self.assertGreaterEqual(len(dialogue), 2)
+            for reply in dialogue:
+                self.assertEqual(set(reply), {"emotion", "text_display", "text_tts"})
+                self.assertTrue(all(reply.values()))
+            self.assertIn("SETSUNA_RVC_ROOT", z.read("docs/RVC.md").decode("utf-8"))
             self.assertNotIn("_DEEPSEEK_INNER_OS_MARKER", z.read("resona_desktop_pet/backend/conversation.py").decode("utf-8"))
             self.assertIn("3D · 待开发", z.read("docs/MODULES.md").decode("utf-8"))
             self.assertIn("3D · 待开发", z.read("resona_desktop_pet/ui/settings_dialog.py").decode("utf-8"))

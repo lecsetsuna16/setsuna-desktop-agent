@@ -1,18 +1,18 @@
 # 雪菜桌宠 · v110
 
-[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261218) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
+[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218.1/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261218.1) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
 
 Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态外观、语音、听写、感知与工具都可以独立安装。后台服务默认按需启动，空闲五分钟后释放。
 
 ## 第一次运行
 
-1. 准备 Windows 10/11 和 64 位 Python 3.10–3.12。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
+1. 准备 Windows 10/11 和 64 位 Python 3.10–3.12。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218.1/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
 2. 双击 `install.cmd` 安装依赖，再双击 `run.bat`。未设置模型时可以先查看和拖动桌宠。
 3. 右键打开中控面板，选择模型，填写自己的服务配置。运行 `install.cmd --shortcut` 可创建桌面快捷方式。
 
 ## 按需加装
 
-退出桌宠，把同一版功能 ZIP 原样放入基础目录的 `downloads`，再运行 `install.cmd`。安装程序按基础包内的清单校验 SHA-256。也可在安装目录的命令提示符中直接下载，例如只加装全身版。
+本次更新沿用 v110.20261218 的全部功能包和引擎资源。退出桌宠，把所需功能 ZIP 原样放入基础目录的 `downloads`，再运行 `install.cmd`。安装程序按基础包内的清单校验 SHA-256。也可在安装目录的命令提示符中直接下载，例如只加装全身版。
 
 ~~~bat
 install.cmd --base-url https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218 fullbody_v110
@@ -24,7 +24,7 @@ install.cmd --base-url https://github.com/lecsetsuna16/setsuna-desktop-agent/rel
 | 其他立绘 | [outfits](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-outfits.zip) | 另两套静态服装 |
 | 语音交互 | [voice](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-voice.zip) · [stt](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-stt.zip) | 朗读另需下方引擎，听写自带 SenseVoice INT8 |
 | 事件和工具 | [behavior](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-behavior.zip) · [tools](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-tools.zip) | Trigger 可在中控面板关闭。请按需启用文件、网络和命令工具 |
-| 扩展 | [web](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-web.zip) · [ocr](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-ocr.zip) · [cover](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-cover.zip) | 外部服务需自行配置。翻唱仅含接口代码，未附歌曲、RVC 或 UVR 模型 |
+| 扩展 | [web](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-web.zip) · [ocr](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-ocr.zip) · [cover](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-cover.zip) | 外部服务需自行配置。翻唱仅含扩展代码，详见 [RVC 配置指南](docs/RVC.md) |
 
 `install.cmd --list` 查看功能包。备齐全身、voice、stt、behavior、tools 后运行 `install.cmd --rp` 可启用完整陪伴组合。选择 Q 版可换用 `install.cmd --rp chibi`。运行 `install.cmd --basic` 可回到静态文字模式，保留配置和已下载的文件。
 
@@ -37,7 +37,7 @@ install.cmd --base-url https://github.com/lecsetsuna16/setsuna-desktop-agent/rel
 
 ## 配置与开发
 
-公开系统模板在 [SOUL.txt](packs/setsuna/prompts/SOUL.txt)。自定义时将它复制到同目录的 `SOUL.local.txt` 再编辑。API 密钥写入本机 `config.cfg`。请勿上传个人配置、聊天记录或自定义提示词。
+小木曾雪菜的公开角色卡在 [SOUL.txt](packs/setsuna/prompts/SOUL.txt)。内含对白示例、情绪和动作规则。自定义时将它复制到同目录的 `SOUL.local.txt` 再编辑。API 密钥写入本机 `config.cfg`。请勿上传个人配置、聊天记录或自定义提示词。
 
 [后台策略](docs/SERVICES.md) · [Live2D 接入](Live2D接入说明.md) · [工具说明](docs/TOOLS_GUIDE.md) · [角色包指南](docs/CUSTOM_PACK_GUIDE_FOR_BEGINNERS.md)
 

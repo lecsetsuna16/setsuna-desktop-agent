@@ -49,7 +49,7 @@ def sprites(index):
 
 def core():
     yield from ("main.py", "icon.ico", "run.bat", "install.cmd", "modules_setup.py", "requirements.txt",
-                "config.example.cfg", "LICENSE", "docs/MODULES.md", "docs/LEGAL.md")
+                "config.example.cfg", "LICENSE", "docs/MODULES.md", "docs/RVC.md", "docs/LEGAL.md")
     for folder in ("", "/backend", "/config", "/physics", "/ui", "/ui/luna"):
         for path in files(APP + folder, "*.py"):
             if Path(path).name not in {"stt_backend.py", "tts_backend.py", "sovits_manager.py", "behavior_monitor.py"}:
