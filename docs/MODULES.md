@@ -1,8 +1,22 @@
-# 雪菜桌宠 · v110.20261219.2 按需安装
+# 雪菜桌宠 · v110.20261219.3 按需安装
 
-[下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.2) · [旧版升级](#从旧版升级) · [人格卡](#人格卡和功能规则)
+[下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.3) · [旧版升级](#从旧版升级) · [人格卡](#人格卡和功能规则)
 
-Windows 10/11，64 位 Python 3.10–3.12。解压 setsuna-core.zip 到可写的新文件夹，运行 install.cmd，然后双击 run.bat。未配置 API 时可显示和拖动。右键 Settings → LLM 设置模型与密钥。若使用本地兼容端点，编辑 config.cfg 中的 llm_mode 和 Model_Local。
+Windows 10/11，常规版 CPython 3.10–3.14（x64，推荐 3.12）。解压 setsuna-core.zip 到可写的新文件夹，运行 install.cmd，然后双击 run.bat。未配置 API 时可显示和拖动。右键 Settings → LLM 设置模型与密钥。若使用本地兼容端点，编辑 config.cfg 中的 llm_mode 和 Model_Local。
+
+## Python 环境诊断
+
+- 新安装推荐 [Python 3.12 x64](https://www.python.org/downloads/windows/)。支持常规稳定版 CPython 3.10、3.11、3.12、3.13 和 3.14。请避开 32 位、ARM64、预览版和自由线程版。桌宠会查找本机已安装的 Python。GPT-SoVITS 和 RVC 各自使用独立环境。
+- 在基础包文件夹的地址栏输入 `cmd` 回车，再运行 `install.cmd --check-python`。它会列出本机候选、当前启动环境和关键组件加载结果，不安装依赖。首次运行出现“尚未就绪”属正常，执行 `install.cmd` 后再检查。退出码 0 表示检查通过。
+- 安装和启动优先复用本目录中依赖齐全的环境，优先选带 pip 的版本。新建环境时依次优先 3.12、3.11、3.13、3.10、3.14。要指定新建环境用的 Python，请在同一命令提示符中运行下方两行，替换为你自己的完整路径。路径不可用时会尝试其他版本。
+
+~~~bat
+set "SETSUNA_PYTHON=C:\Python312\python.exe"
+install.cmd
+~~~
+
+- 卸载或移动 Python 之后启动失败，可重新运行 `install.cmd`。失效的 `venv` 会保留，安装器可在旁边新建 `.setsuna-venv`。若两个目录都无法使用，请保留原目录，在新目录解压并按升级说明迁移。切换后运行 `install.cmd --shortcut` 重建桌面快捷方式。已装 Web 包的用户可用 `run.bat --qq` 让 QQ 桥跟随桌宠选择环境。
+- 已有的功能包 ZIP 可以复用。联网运行 `install.cmd` 会根据已安装的包补齐 Live2D 的 Qt WebEngine、感知模块的 GPUtil 兼容依赖和工具模块的 MCP 1.x。`--offline` 会跳过依赖安装。
 
 ## 一键配置
 

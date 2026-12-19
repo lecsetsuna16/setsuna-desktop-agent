@@ -1,40 +1,13 @@
 @echo off
 setlocal enabledelayedexpansion
 title Resona Tools Launcher
-cd /d %~dp0
-
-:: 1. Check local runtime
-if exist "runtime\python.exe" (
-    set "PYTHON_EXEC=runtime\python.exe"
-    goto FIND_TOOLS
+cd /d "%~dp0" || exit /b 1
+call python_env.cmd run
+if errorlevel 1 (
+    pause
+    exit /b 1
 )
 
-:: 2. Check virtual environment
-if exist "venv\Scripts\python.exe" (
-    set "PYTHON_EXEC=venv\Scripts\python.exe"
-    goto FIND_TOOLS
-)
-
-:: 3. Check .venv virtual environment
-if exist ".venv\Scripts\python.exe" (
-    set "PYTHON_EXEC=.venv\Scripts\python.exe"
-    goto FIND_TOOLS
-)
-
-:: 4. Check system python
-python --version >nul 2>&1
-if %errorlevel% equ 0 (
-    set "PYTHON_EXEC=python"
-    goto FIND_TOOLS
-)
-
-echo [ERROR] No valid Python environment found! 
-echo Please ensure 'runtime' or 'venv' exists, or Python is in your PATH.
-echo.
-pause
-exit /b
-
-:FIND_TOOLS
 echo Using environment: %PYTHON_EXEC%
 echo.
 echo Available tools in tools/:

@@ -18,13 +18,13 @@ AUDIO = ["numpy>=1.26.0", "soundfile>=0.12.1"]
 FORMS = {"chibi": "setsuna_chibi_v004c", "fullbody_v110": "fullbody_v110"}
 MODULES = {
     "outfits": ("另两套静态服装", []),
-    "chibi": ("Q 版 Live2D", QT + AUDIO),
-    "fullbody_v110": ("全身 Live2D v110", QT + AUDIO),
+    "chibi": ("Q 版 Live2D", ["PySide6>=6.8.0"] + AUDIO),
+    "fullbody_v110": ("全身 Live2D v110", ["PySide6>=6.8.0"] + AUDIO),
     "voice": ("雪菜说话音色和参考语音，另需 GPT-SoVITS、FFmpeg", QT + AUDIO + ["PyYAML>=6.0.1"]),
     "stt": ("SenseVoice INT8 离线听写", AUDIO + ["sherpa-onnx>=1.10.0", "sounddevice>=0.5.0"]),
-    "behavior": ("感知规则、事件语音和错误语音", QT + ["pynvml>=11.5.0", "GPUtil>=1.4.0",
+    "behavior": ("感知规则、事件语音和错误语音", QT + ["pynvml>=11.5.0", "GPUtil>=1.4.0", "setuptools>=75; python_version >= '3.12'",
                  "uiautomation>=2.0.0", "pyperclip>=1.8.2"]),
-    "tools": ("MCP 工具和 Skills", ["mcp>=1.0.0", "mcp-server-time>=2026.1.26",
+    "tools": ("MCP 工具和 Skills", ["mcp>=1.26,<2", "mcp-server-time==2026.1.26",
               "beautifulsoup4>=4.12.0", "lxml>=5.0.0", "winrt-runtime>=3.0.0",
               "winrt-Windows.Foundation>=3.0.0", "winrt-Windows.Media.Control>=3.0.0"]),
     "web": ("Web、外部 WebSocket 和 QQ 桥", ["fastapi>=0.100.0", "uvicorn>=0.20.0",
@@ -52,7 +52,7 @@ def sprites(index):
 
 def core():
     from setup_presets import launcher_names
-    yield from ("一键配置.cmd", "setup_presets.py", *launcher_names())
+    yield from ("一键配置.cmd", "setup_presets.py", "python_env.py", "python_env.cmd", *launcher_names())
     yield from ("main.py", "icon.ico", "run.bat", "install.cmd", "modules_setup.py", "requirements.txt",
                 "config.example.cfg", "LICENSE", "docs/MODULES.md", "docs/RVC.md", "docs/LEGAL.md")
     for folder in ("", "/backend", "/config", "/physics", "/ui", "/ui/luna"):

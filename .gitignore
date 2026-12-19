@@ -28,6 +28,7 @@ venv/
 ENV/
 env/
 .venv/
+/.setsuna-venv/
 .conda/
 conda-env/
 

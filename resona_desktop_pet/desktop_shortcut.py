@@ -1,6 +1,7 @@
 """Windows shortcut for this installation. No shell window or forced renderer."""
 from pathlib import Path
 import subprocess
+import sys
 
 
 def create_shortcut(root, desktop=None):
@@ -10,8 +11,12 @@ def create_shortcut(root, desktop=None):
     root = Path(root).resolve()
     if desktop is None:
         desktop = Path(shell.SHGetFolderPath(0, shellcon.CSIDL_DESKTOPDIRECTORY, 0, 0))
-    python = next((p for p in (root / "runtime/pythonw.exe", root / "venv/Scripts/pythonw.exe")
-                   if p.is_file()), None)
+    # A broken runtime/ may coexist with the actual venv selected by install.cmd.
+    from python_env import SLOTS
+    candidates = [root / rel for rel in SLOTS.values()]
+    active = Path(sys.executable).absolute()
+    selected = [active] if active in candidates else candidates
+    python = next((p.with_name("pythonw.exe") for p in selected if p.with_name("pythonw.exe").is_file()), None)
     script = root / "main.py"
     if not python or not script.is_file():
         raise FileNotFoundError("请先在桌宠目录运行 install.cmd，完成安装后再创建快捷方式。")

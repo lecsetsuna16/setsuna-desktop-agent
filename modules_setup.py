@@ -10,9 +10,12 @@ import tempfile
 from urllib.request import urlopen
 from zipfile import ZipFile
 
-import setup_presets as presets
-
 ROOT = Path(__file__).resolve().parent
+# The Windows embeddable distribution may exclude the script directory.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import setup_presets as presets
 FORMS = ("fullbody_v110", "chibi")
 RP = ("voice", "stt", "behavior", "tools")
 
@@ -148,6 +151,22 @@ def configure(root, names, rp, basic=False, *, preset=None):
     config.save()
 
 
+def compatibility_packages(root, version=None):
+    """Also cover the dependency lists inside already published ZIPs."""
+    version = version or sys.version_info[:2]
+    extra = []
+    if any((root / f"addons/{name}.txt").is_file() for name in FORMS):
+        # Newer Qt distributions no longer ship WebEngine inside Addons.
+        extra.append("PySide6>=6.8.0")
+    if (root / "addons/tools.txt").is_file():
+        # v2 removed the FastMCP entry point used by the bundled tool processes.
+        extra.extend(["mcp>=1.26,<2", "mcp-server-time==2026.1.26"])
+    if version >= (3, 12) and (root / "addons/behavior.txt").is_file():
+        # GPUtil still imports distutils.spawn, provided by setuptools on 3.12+.
+        extra.append("setuptools>=75")
+    return extra
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("names", nargs="*", help="IDs from --list")
@@ -233,7 +252,8 @@ def main(argv=None):
         req.extend(ROOT / f"addons/{key}.txt" for key in catalog if (ROOT / f"addons/{key}.txt").is_file())
         try:
             subprocess.run([sys.executable, "-m", "pip", "install", "--prefer-binary",
-                            *(arg for f in req for arg in ("-r", str(f)))], check=True)
+                            *(arg for f in req for arg in ("-r", str(f))),
+                            *compatibility_packages(ROOT)], check=True)
         except (OSError, subprocess.CalledProcessError, KeyboardInterrupt):
             # Leave existing add-ons intact. A plain retry must still discover the new ZIPs.
             for path in created:

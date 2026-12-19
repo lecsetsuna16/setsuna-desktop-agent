@@ -9,33 +9,17 @@ if %errorlevel% neq 0 (
     echo This is required for the application to run.
     echo Please download and install it from: https://aka.ms/vs/17/release/vc_redist.x64.exe
     echo.
-    pause
-    exit /b
+    if not defined SETSUNA_NO_PAUSE pause
+    exit /b 1
 )
 
-:: 1. Check local runtime
-if exist "runtime\python.exe" (
-    set "PYTHON_EXEC=runtime\python.exe"
-    goto START
+call python_env.cmd run
+if errorlevel 1 (
+    if not defined SETSUNA_NO_PAUSE pause
+    exit /b 1
 )
 
-:: 2. Check virtual environment
-if exist "venv\Scripts\python.exe" (
-    set "PYTHON_EXEC=venv\Scripts\python.exe"
-    goto START
-)
-
-:: 3. Check system python
-python --version >nul 2>&1
-if %errorlevel% equ 0 (
-    set "PYTHON_EXEC=python"
-    goto START
-)
-
-echo [ERROR] No valid Python environment found! Please run setup.ps1 first.
-pause
-exit /b
-
+if /i "%~1"=="--qq" goto qq
 :START
 ffmpeg -version >nul 2>&1
 if %errorlevel% equ 0 (
@@ -50,9 +34,19 @@ if %errorlevel% equ 0 (
 )
 
 echo [Resona] Using environment: %PYTHON_EXEC%
-%PYTHON_EXEC% main.py
+"%PYTHON_EXEC%" -B -X utf8 main.py
 if %errorlevel% neq 0 (
     echo [Resona] Program exited with error code: %errorlevel%
-    pause
+    if not defined SETSUNA_NO_PAUSE pause
+    exit /b 1
 )
 endlocal
+exit /b 0
+
+:qq
+if not exist "qq_bridge.py" (
+    echo Install the web add-on first.
+    exit /b 1
+)
+"%PYTHON_EXEC%" -B -X utf8 qq_bridge.py
+exit /b %errorlevel%

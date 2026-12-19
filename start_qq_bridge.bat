@@ -1,13 +1,8 @@
 @echo off
-cd /d %~dp0
-echo [Resona QQ Bridge] Starting...
-
-if exist "venv\Scripts\python.exe" (
-    venv\Scripts\python.exe qq_bridge.py
-) else if exist "runtime\python.exe" (
-    runtime\python.exe qq_bridge.py
-) else (
-    python qq_bridge.py
-)
-
-pause
+setlocal
+cd /d "%~dp0" || exit /b 1
+call python_env.cmd run
+if errorlevel 1 goto done
+"%PYTHON_EXEC%" -B -X utf8 qq_bridge.py
+:done
+if not defined SETSUNA_NO_PAUSE pause
