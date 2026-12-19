@@ -42,6 +42,11 @@ class PromptRulesTests(unittest.TestCase):
     def prompt(self, source="desktop", question="hello"):
         return self.b._build_messages(question, pack_id="alias", source=source)[0]["content"]
 
+    def test_preferred_name_reaches_the_desktop_model_only(self):
+        self.cfg.preferred_name = "小夏"
+        for source in ("desktop", "idle_trigger", "web_app", "qq", "external_ws"):
+            self.assertEqual("小夏" in self.prompt(source), source in ("desktop", "idle_trigger"))
+
     def test_card_is_independent_of_renderer_and_channel(self):
         for renderer in ("sprite", "live2d"):
             self.cfg.active_renderer = renderer

@@ -44,6 +44,7 @@ class IOOverlay(QWidget):
         
 
         self.header = QLabel(self)
+        self.header.setTextFormat(Qt.TextFormat.PlainText)
         self.header.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.header.setStyleSheet("color: white;")
         

@@ -99,6 +99,11 @@ class ModulesTest(unittest.TestCase):
             for marker in ("角色核心", "setsuna_perform", "setsuna_local_music", "text_tts",
                            "memory_remember", "{{SETSUNA_EXPRESSION_RULES}}", "first_message.local"):
                 self.assertNotIn(marker, public)
+            from setup_presets import launcher_names
+            self.assertTrue({"一键配置.cmd", "setup_presets.py", *launcher_names()}.issubset(names))
+            self.assertFalse(any(n.endswith(".local.txt") for n in names))
+            self.assertEqual(json.loads(z.read("packs/setsuna/logic/thinking.json")),
+                             [{"text": "正在整理发声的思绪"}])
             self.assertIn("resona_desktop_pet/backend/prompt_rules.py", names)
             self.assertIn("SETSUNA_RVC_ROOT", z.read("docs/RVC.md").decode("utf-8"))
             self.assertNotIn("_DEEPSEEK_INNER_OS_MARKER", z.read("resona_desktop_pet/backend/conversation.py").decode("utf-8"))

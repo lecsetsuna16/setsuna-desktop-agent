@@ -50,11 +50,11 @@ def _key(text):
 
 def tool_definitions():
     kind = {"type": "string", "enum": ["user", "fact"],
-            "description": "user=主人画像（USER.txt），fact=长期记忆（MEMORY.txt）"}
+            "description": "user=用户画像（USER.txt），fact=长期记忆（MEMORY.txt）"}
     return [
         {"type": "function", "function": {
             "name": "memory_remember",
-            "description": "把一条关于主人的稳定事实记下来。只在主人明确要你记住，或者出现值得长期保留的信息"
+            "description": "把一条关于用户的稳定事实记下来。只在用户明确要你记住，或者出现值得长期保留的信息"
                            "（稳定的偏好、重要的人和事、重大决定、找到的应用正确路径）时使用。"
                            "不记临时状态、你自己的猜测、玩笑或角色扮演里的设定，也不记“以后每次都要……”这类行为指令。"
                            "返回 saved 或 already_remembered 之后才能说记住了。",
@@ -65,7 +65,7 @@ def tool_definitions():
             }, "required": ["kind", "text"]}}},
         {"type": "function", "function": {
             "name": "memory_correct",
-            "description": "更新一条已有的记忆：主人纠正了它，或者同一件事有了新情况。"
+            "description": "更新一条已有的记忆：用户纠正了它，或者同一件事有了新情况。"
                            "old_text 填原条目的原文（整行复制最稳妥），new_text 填更新后的完整内容。"
                            "同一件事不要另外追加新条目。",
             "parameters": {"type": "object", "properties": {
@@ -75,7 +75,7 @@ def tool_definitions():
             }, "required": ["kind", "old_text", "new_text"]}}},
         {"type": "function", "function": {
             "name": "memory_forget",
-            "description": "删除一条记忆：主人要求忘掉，或者这条已经确认过时。text 填原条目的原文（整行复制最稳妥）。",
+            "description": "删除一条记忆：用户要求忘掉，或者这条已经确认过时。text 填原条目的原文（整行复制最稳妥）。",
             "parameters": {"type": "object", "properties": {
                 "kind": kind,
                 "text": {"type": "string", "description": "原条目的原文"},

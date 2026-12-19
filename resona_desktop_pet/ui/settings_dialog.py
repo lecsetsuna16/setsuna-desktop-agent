@@ -7,11 +7,11 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QTabWidget, QWidget,
-    QLabel, QLineEdit, QComboBox, QCheckBox, QSpinBox, QDoubleSpinBox,
+    QLabel, QLineEdit, QPlainTextEdit, QComboBox, QCheckBox, QSpinBox, QDoubleSpinBox,
     QPushButton, QGroupBox, QFormLayout, QFileDialog, QMessageBox, QScrollArea
 )
 
-from ..config import ConfigManager
+from ..config import ConfigManager, thinking
 from ..backend.prompt_rules import persona_path
 
 
@@ -53,7 +53,7 @@ class SettingsDialog(QDialog):
                 left: 10px;
                 padding: 0 5px;
             }
-            QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
+            QLineEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {
                 background-color: #2a2a2a;
                 border: 1px solid #3a3a3a;
                 border-radius: 3px;
@@ -305,10 +305,16 @@ class SettingsDialog(QDialog):
         char_layout.addRow("Character Name:", self.character_name_edit)
 
         self.username_edit = QLineEdit()
-        char_layout.addRow("Your Name:", self.username_edit)
+        self.username_edit.setMaxLength(64)
+        self.username_edit.setClearButtonEnabled(True)
+        self.username_edit.setPlaceholderText("留空恢复默认称呼")
+        char_layout.addRow("你的称呼 · Your Name", self.username_edit)
+        note = QLabel("手动填写的称呼优先，不用取消下方勾选。留空保存可恢复默认。")
+        note.setObjectName("note")
+        char_layout.addRow("", note)
 
         self.use_pack_settings_check = QCheckBox("Use Pack Settings")
-        self.use_pack_settings_check.setToolTip("Override Name, User Name, Prompt and TTS Language with pack defaults.")
+        self.use_pack_settings_check.setToolTip("沿用角色包的角色名、默认外观和朗读语言。手动设置的称呼优先。")
         char_layout.addRow(self.use_pack_settings_check)
 
         self.always_on_top_check = QCheckBox("Always on top")
@@ -331,13 +337,20 @@ class SettingsDialog(QDialog):
 
         layout.addWidget(char_group)
 
-        thinking_group = QGroupBox("Thinking Text")
+        thinking_group = QGroupBox("思考提示 · Thinking Text")
         thinking_layout = self._make_form_layout(thinking_group)
 
-        self.thinking_enabled_check = QCheckBox("Enable thinking text")
+        self.thinking_enabled_check = QCheckBox("显示思考提示")
         thinking_layout.addRow(self.thinking_enabled_check)
+        self.thinking_edit = QPlainTextEdit()
+        self.thinking_edit.setStyleSheet("QPlainTextEdit { min-height: 86px; max-height: 86px; }")
+        self.thinking_edit.setPlaceholderText("一行一句。清空并保存，恢复角色包默认提示。")
+        thinking_layout.addRow("自定义提示 · 一行一句", self.thinking_edit)
+        hint = QLabel("仅用于桌面等待画面。空行会忽略，全部清空可恢复默认。")
+        hint.setObjectName("note")
+        thinking_layout.addRow("", hint)
 
-        self.thinking_switch_check = QCheckBox("Auto-switch thinking text")
+        self.thinking_switch_check = QCheckBox("自动轮换提示")
         thinking_layout.addRow(self.thinking_switch_check)
 
         self.thinking_time_spin = QDoubleSpinBox()
@@ -856,7 +869,15 @@ class SettingsDialog(QDialog):
 
 
         self.character_name_edit.setText(self.config.character_name)
-        self.username_edit.setText(self.config.username)
+        self._initial_username = self.config.username
+        self.username_edit.setText(self._initial_username)
+        self._thinking_pack = self.config.pack_manager.active_pack_id
+        try:
+            self.thinking_edit.setPlainText("\n".join(thinking.load_lines(self.config.pack_manager)))
+        except (OSError, ValueError) as exc:
+            self.thinking_edit.setReadOnly(True)
+            self.thinking_edit.setPlaceholderText(f"无法读取思考提示：{exc}")
+        self._initial_thinking = self.thinking_edit.toPlainText()
         self.use_pack_settings_check.setChecked(self.config.use_pack_settings)
         self.always_on_top_check.setChecked(self.config.always_on_top)
         self.always_show_ui_check.setChecked(self.config.always_show_ui)
@@ -1024,6 +1045,11 @@ class SettingsDialog(QDialog):
                     QMessageBox.warning(self, "本地模型", "请填写本地服务地址和模型名称。")
                     return
 
+            if self.config.pack_manager.active_pack_id != self._thinking_pack:
+                QMessageBox.warning(self, "角色已切换", "请重新打开设置，以免修改其他角色。")
+                return
+            if self.thinking_edit.toPlainText() != self._initial_thinking:
+                thinking.save_lines(self.config.pack_manager, self.thinking_edit.toPlainText())
             self.config.set("General", "renderer", self.renderer_combo.currentData())
             self.config.set("Services", "mode", self.service_mode.currentData())
             self.config.set("SoVITS", "streaming", str(self.stream_voice.isChecked()).lower())
@@ -1031,7 +1057,8 @@ class SettingsDialog(QDialog):
             for section, check in self.module_checks.items():
                 self.config.set(section, "enabled", str(check.isChecked()).lower())
             self.config.set("General", "CharacterName", self.character_name_edit.text())
-            self.config.set("Custom", "Username", self.username_edit.text())
+            if self.username_edit.text().strip() != self._initial_username:
+                self.config.set_username(self.username_edit.text())
             self.config.set("General", "use_pack_settings", str(self.use_pack_settings_check.isChecked()).lower())
             self.config.set("General", "always_on_top", str(self.always_on_top_check.isChecked()).lower())
             self.config.set("General", "always_show_ui", str(self.always_show_ui_check.isChecked()).lower())

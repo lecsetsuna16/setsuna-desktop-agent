@@ -165,10 +165,30 @@ class ConfigManager:
 
     @property
     def username(self) -> str:
+        override = self.preferred_name
+        if override:
+            return override
         if self.use_pack_settings:
             val = self.pack_manager.get_info("character", {}).get("username_default")
             if val: return val
-        return self.get("Custom", "Username", "User")
+        return self.get("Custom", "Username", "User").strip() or "User"
+
+    @property
+    def preferred_name(self) -> str:
+        # Existing installations used Custom.Username even when it was ignored.
+        # Only a deliberate edit in the new panel should override pack defaults.
+        if self.getboolean("Custom", "name_override", False) or not self.use_pack_settings:
+            return self.get("Custom", "Username", "").strip()
+        return ""
+
+    def set_username(self, value: str) -> None:
+        value = value.strip()
+        self.set("Custom", "Username", value)
+        self.set("Custom", "name_override", "true" if value else "false")
+
+    def personalize(self, text: str) -> str:
+        # Apply only to built-in status text, never user messages or model replies.
+        return text.replace("主人", self.username) if self.preferred_name else text
 
     @property
     def use_pack_settings(self) -> bool:

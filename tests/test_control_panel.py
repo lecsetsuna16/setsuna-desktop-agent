@@ -48,6 +48,44 @@ class ControlPanelTests(unittest.TestCase):
             self.assertTrue(panel.prompt_file_edit.isReadOnly())
             self.assertEqual(Path(panel.prompt_file_edit.text()), folder / name)
 
+    def test_name_and_status_override_without_disabling_pack(self):
+        from resona_desktop_pet.config import thinking
+        import json
+        pack = self.root / "packs" / "setsuna"
+        (pack / "logic").mkdir(parents=True)
+        (pack / "pack.json").write_text(json.dumps({
+            "character": {"username_default": "主人", "tts_language": "ja"},
+            "logic": {"interaction_configs": {"thinking": "logic/thinking.json"}}
+        }), encoding="utf8")
+        public = pack / "logic/thinking.json"
+        public.write_text('[{"text":"正在整理发声的思绪"}]', encoding="utf8")
+        self.cfg = ConfigManager(str(self.path))
+        panel = self.panel()
+        self.assertTrue(panel.use_pack_settings_check.isChecked())
+        self.assertEqual(panel.username_edit.text(), "主人")
+        self.assertEqual(panel.thinking_edit.toPlainText(), "正在整理发声的思绪")
+        panel.username_edit.setText(" 小夏 ")
+        panel.thinking_edit.setPlainText("第一句\n \n第二句")
+        panel._save_settings()
+        self.cfg = ConfigManager(str(self.path))
+        self.assertTrue(self.cfg.use_pack_settings)
+        self.assertEqual(self.cfg.username, "小夏")
+        self.assertEqual(self.cfg.personalize("主人，你好"), "小夏，你好")
+        self.assertEqual(thinking.load_lines(self.cfg.pack_manager), ["第一句", "第二句"])
+        self.assertEqual(json.loads(public.read_text(encoding="utf8")), [{"text": "正在整理发声的思绪"}])
+        panel = self.panel()
+        panel.username_edit.clear()
+        panel.thinking_edit.clear()
+        panel.reject()
+        self.assertEqual(thinking.load_lines(self.cfg.pack_manager), ["第一句", "第二句"])
+        panel = self.panel()
+        panel.username_edit.clear()
+        panel.thinking_edit.clear()
+        panel._save_settings()
+        fresh = ConfigManager(str(self.path))
+        self.assertEqual(fresh.username, "主人")
+        self.assertEqual(thinking.load_lines(fresh.pack_manager), ["正在整理发声的思绪"])
+
     def test_the_second_launch_requests_the_existing_panel(self):
         owner, client = PanelInstance(self.root), PanelInstance(self.root)
         self.addCleanup(owner.close)

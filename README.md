@@ -1,19 +1,27 @@
 # 雪菜桌宠 · v110
 
-[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
+[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.1/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.1) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
 
 Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态外观、语音、听写、感知与工具都可以独立安装。后台服务默认按需启动，空闲五分钟后释放。
 
-## 本版变化
+## 一键配置与个性化
+
+先退出桌宠，双击 **一键配置.cmd** 输入编号，或直接双击 **功能包配置** 文件夹里的单项脚本。安装器先找已有功能和 downloads 中的 ZIP，再从项目 Release 下载缺少的包并校验 SHA-256。涉及感知、听写、工具或网页服务时会先说明权限。
+
+右键桌宠 → 中控面板 → 常规。修改 **你的称呼 · Your Name** 后保存，保留 Use Pack Settings 勾选即可。**思考提示** 可以一行写一句，启用自动轮换后保存。两项分别清空再保存即可恢复默认。
+
+[查看 16 个配置入口和使用前提](docs/MODULES.md#一键配置) · [称呼和思考提示](docs/MODULES.md#称呼和思考提示)
+
+## 人格卡与模型
 
 立绘、全身和 Q 版共用一张人格卡。程序根据当前外观和可用功能添加表情、播放器、工具及朗读规则。中控面板 → 对话模型 · LLM → 人格卡 可以查看当前文件并打开所在目录。
 
-**旧用户请先看[升级步骤](docs/MODULES.md#从旧版升级)。** 新版 SOUL.txt 需要配合新版基础包使用。全身、Q 版和 tools 也更新了代码，选装时请使用本版附件。其他功能包与 GPT-SoVITS 引擎可复用。
+**旧用户请先看[升级步骤](docs/MODULES.md#从旧版升级)。** 新版 SOUL.txt 需要配合新版基础包使用。这版更新基础包，10 个扩展沿用 v110.20261219，已经下载的同版文件可以复用。
 
 ## 第一次运行
 
-1. 准备 Windows 10/11 和 64 位 Python 3.10–3.12。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
-2. 双击 `install.cmd` 安装依赖，再双击 `run.bat`。未设置模型时可以先查看和拖动桌宠。
+1. 准备 Windows 10/11 和 64 位 Python 3.10–3.12。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.1/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
+2. 双击 `一键配置.cmd` 选 01 安装基础依赖，再双击 `run.bat`。未设置模型时可以先查看和拖动桌宠。
 3. 右键打开中控面板，选择模型，填写自己的服务配置。运行 `install.cmd --shortcut` 可创建桌面快捷方式。
 
 ## 按需加装

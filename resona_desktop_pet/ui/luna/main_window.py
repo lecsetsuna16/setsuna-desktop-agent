@@ -189,20 +189,12 @@ class MainWindow(QWidget):
             self.window.set_emotion("<E:thinking>")
 
     def load_thinking_texts(self):
-        thinking_path = self.config.pack_manager.get_path("logic", "thinking")
-        self.thinking_texts = []
-        if thinking_path and thinking_path.exists():
-            try:
-                with open(thinking_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    if isinstance(data, list):
-                        if data and isinstance(data[0], dict):
-                            self.thinking_texts = [item.get("text", "") for item in data if isinstance(item, dict)]
-                        else:
-                            self.thinking_texts = [str(item) for item in data]
-                print(f"[UI] Loaded {len(self.thinking_texts)} thinking texts")
-            except Exception as e:
-                print(f"Error loading thinking texts: {e}")
+        from ...config.thinking import load_lines
+        try:
+            self.thinking_texts = [self.config.personalize(line) for line in load_lines(self.config.pack_manager)]
+        except (OSError, ValueError) as exc:
+            self.thinking_texts = []
+            print(f"Error loading thinking texts: {exc}")
 
     def load_listening_texts(self):
         listening_path = self.config.pack_manager.get_path("logic", "listening")
@@ -284,7 +276,7 @@ class MainWindow(QWidget):
         self.thinking_timer.stop()
         self.thinking_switch_timer.stop()
         if self.config.listening_text_enabled and self.listening_texts:
-            text = random.choice(self.listening_texts)
+            text = self.config.personalize(random.choice(self.listening_texts))
             self.io.show_status(text)
         else:
             self.io.show_status("Listening...")

@@ -6,6 +6,9 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
+if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(ROOT))
 APP = "resona_desktop_pet"
 PACK = "packs/setsuna"
 LIVE = f"{APP}/live2d"
@@ -48,6 +51,8 @@ def sprites(index):
 
 
 def core():
+    from setup_presets import launcher_names
+    yield from ("一键配置.cmd", "setup_presets.py", *launcher_names())
     yield from ("main.py", "icon.ico", "run.bat", "install.cmd", "modules_setup.py", "requirements.txt",
                 "config.example.cfg", "LICENSE", "docs/MODULES.md", "docs/RVC.md", "docs/LEGAL.md")
     for folder in ("", "/backend", "/config", "/physics", "/ui", "/ui/luna"):

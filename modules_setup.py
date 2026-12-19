@@ -10,6 +10,8 @@ import tempfile
 from urllib.request import urlopen
 from zipfile import ZipFile
 
+import setup_presets as presets
+
 ROOT = Path(__file__).resolve().parent
 FORMS = ("fullbody_v110", "chibi")
 RP = ("voice", "stt", "behavior", "tools")
@@ -43,9 +45,13 @@ def fetch(base, path, info):
         tmp.replace(path)
 
 
-def unpack(root, paths):
+def unpack(root, paths, *, engine=False):
     root = root.resolve()
     pending = {}
+    prefixes = {"GPT-SoVITS"} if engine else {
+        "resona_desktop_pet", "mcpserver", "skills", "models", "addons", "packs",
+        "qq_bridge.py", "start_qq_bridge.bat",
+    }
     for path in paths:
         with ZipFile(path) as archive:
             for member in archive.infolist():
@@ -53,9 +59,9 @@ def unpack(root, paths):
                 target = root / rel
                 if (rel.is_absolute() or ".." in rel.parts or ":" in member.filename
                         or target.resolve() != target or not target.is_relative_to(root)
-                        or rel.parts[0] not in {"resona_desktop_pet", "mcpserver", "skills", "models",
-                                               "addons", "packs", "qq_bridge.py", "start_qq_bridge.bat"}
-                        or set(rel.parts) & {"memory", "config.cfg", "state.json"}):
+                        or not rel.parts or rel.parts[0] not in prefixes
+                        or rel.name.lower().endswith(".local.txt")
+                        or {s.lower() for s in rel.parts} & {"memory", "prompts", "config.cfg", "state.json"}):
                     raise ValueError(f"禁止覆盖：{rel}")
                 if target in pending:
                     if pending[target][1].CRC != member.CRC:
@@ -84,7 +90,7 @@ def unpack(root, paths):
         raise
 
 
-def configure(root, names, rp, basic=False):
+def configure(root, names, rp, basic=False, *, preset=None):
     from resona_desktop_pet.config import ConfigManager
     file = root / "config.cfg"
     if not file.exists():
@@ -111,13 +117,19 @@ def configure(root, names, rp, basic=False):
         config.set("SoVITS", "kill_existing", "false")
     if "stt" in names:
         config.set("STT", "enabled", "true")
+    if preset == "outfits":
+        config.set("General", "renderer", "sprite")
+    for group in {"tools": ("MCP", "Skills"), "web": ("HTML",), "behavior": ("Behavior",)}.get(preset, ()):
+        config.set(group, "enabled", "true")
+    if preset == "web":
+        config.set("HTML", "webpage_enabled", "true")
     if rp:
         for group in ("Behavior", "IdleTrigger", "Timer", "MCP", "Skills"):
             config.set(group, "enabled", "true")
     config.save()
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("names", nargs="*", help="IDs from --list")
     parser.add_argument("--shortcut", action="store_true", help="create a Windows desktop shortcut after installation")
@@ -126,7 +138,25 @@ def main():
     parser.add_argument("--rp", action="store_true", help="activate full body (or chibi), speech, STT, behavior, idle, timers and tools")
     parser.add_argument("--base-url", help="HTTPS directory with archives from this release")
     parser.add_argument("--offline", action="store_true", help="reuse existing dependencies, do not run pip")
-    args = parser.parse_args()
+    parser.add_argument("--preset", choices=["menu", *presets.PRESETS], help="配置向导或单个功能")
+    args = parser.parse_args(argv)
+    preset = args.preset
+    if preset:
+        if args.names or args.list or args.shortcut or args.basic or args.rp:
+            parser.error("--preset 不能与手动选择参数混用。")
+        if preset == "menu":
+            preset = presets.choose()
+        if not preset:
+            return
+        task = presets.task(ROOT, preset)
+        if task is None:
+            return
+        if preset == "engine":
+            return presets.engine_files(ROOT, check, fetch, unpack, args.offline)
+        args = parser.parse_args(task, namespace=argparse.Namespace(offline=args.offline,
+                                 base_url=args.base_url or presets.PACKS_URL))
+        if args.offline or args.basic or args.shortcut:
+            args.base_url = None
     if args.shortcut:
         if args.names or args.list or args.basic or args.rp or args.base_url:
             parser.error("--shortcut 单独使用，先完成安装再创建快捷方式。")
@@ -149,18 +179,30 @@ def main():
         print("已选用基础模式，重启后生效。已安装的包和个人数据均保留。")
         return
     names = selected_modules(args.names, args.rp)
-    if not names:
+    if not names and not preset:
         names = [key for key, entry in catalog.items() if (downloads / entry["file"]).is_file()
                  and not (ROOT / f"addons/{key}.txt").is_file()]
+    if names and preset and not file.is_file():
+        if not (ROOT / "tools/build_modules.py").is_file() or not (ROOT / "config.cfg").is_file():
+            parser.error("请完整解压 setsuna-core.zip，安装目录中应有 catalog.json。")
+        presets.check_source(ROOT, names)
+        configure(ROOT, names, args.rp, preset=preset)
+        return presets.finish(ROOT, preset)
     paths = []
     for name in names:
         if name not in catalog or name == "core":
             parser.error(f"当前基础包不包含这个功能包的校验信息：{name}")
         info = catalog[name]
+        if info["file"] != f"setsuna-{name}.zip" or Path(info["file"]).name != info["file"]:
+            parser.error("无效的功能包文件名")
         path = downloads / info["file"]
+        if preset and (ROOT / f"addons/{name}.txt").is_file():
+            print("已安装，复用本地文件", name)
+            continue
         if not path.exists() and (ROOT / f"addons/{name}.txt").is_file():
             continue
         if not path.exists() and args.base_url:
+            print(f"正在下载 {path.name}（{info['bytes']/2**20:.1f} MiB）", flush=True)
             fetch(args.base_url, path, info)
         if not path.exists():
             parser.error(f"请将 {info['file']} 放入 downloads 目录")
@@ -172,7 +214,9 @@ def main():
         req.extend(ROOT / f"addons/{key}.txt" for key in catalog if (ROOT / f"addons/{key}.txt").is_file())
         subprocess.run([sys.executable, "-m", "pip", "install", "--prefer-binary",
                         *(arg for f in req for arg in ("-r", str(f)))], check=True)
-    configure(ROOT, names, args.rp)
+    configure(ROOT, names, args.rp, preset=preset)
+    if preset:
+        return presets.finish(ROOT, preset)
     print("已安装", ", ".join(names) or "基础依赖", "。请重启桌宠，在 Settings → 功能包 查看。")
     if "voice" in names:
         print("请另行准备 GPT-SoVITS/api_v2.py 和 FFmpeg。缺失引擎时仍可使用文字。")
@@ -181,4 +225,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (ValueError, OSError, subprocess.CalledProcessError, EOFError) as exc:
+        print("安装未完成。", exc)
+        print("下载失败时，可把同版 ZIP 放进 downloads 后重试。校验失败请重新下载。")
+        sys.exit(1)

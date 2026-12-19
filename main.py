@@ -578,6 +578,8 @@ class ApplicationController(QObject, BehaviorActions):
     def _trigger_voice_response(self, text, emotion, voice_file=None, is_behavior=False, tts_text=None, tts_lang=None, skip_tts=False):
         if is_behavior and self.config.disable_actions:
             return
+        if is_behavior:
+            text = self.config.personalize(text)
         self._voice_turn += 1
         self._voice_pending = False
         self._drop_tts_results = False
@@ -720,7 +722,7 @@ class ApplicationController(QObject, BehaviorActions):
                         if aud_dir: audio = str(aud_dir / cfg["audio"])
             except: pass
         if self.config.disable_actions:
-            self.main_window.show_behavior_response_with_timeout(text, emotion)
+            self.main_window.show_behavior_response_with_timeout(self.config.personalize(text), emotion)
         else:
             self._trigger_voice_response(text, emotion, audio, is_behavior=True)
         self._is_chain_executing = False
