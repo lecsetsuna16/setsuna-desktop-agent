@@ -1,19 +1,7 @@
-import configparser
 import subprocess
 import sys
 from pathlib import Path
 from mcp.server.fastmcp import FastMCP
-
-_CONFIG_PATH = Path(__file__).resolve().parents[1] / "config.cfg"
-
-def _shell_confirm_enabled() -> bool:
-    """Read shell_confirm from config.cfg each call for hot-reload support."""
-    try:
-        cfg = configparser.RawConfigParser()
-        cfg.read(str(_CONFIG_PATH), encoding="utf-8")
-        return cfg.getboolean("MCP", "shell_confirm", fallback=True)
-    except Exception:
-        return True  # fail-safe: default to requiring confirmation
 
 mcp = FastMCP("CommandProxy")
 
@@ -137,10 +125,13 @@ def exec_shell(raw: str, timeout: int = 30, cwd: str = "") -> str:
         if cwd and not _is_cwd_allowed(cwd):
             return "Error: Security Block. 不允许在指定的 cwd 路径下执行命令。"
             
-        # 3. 人工确认（可通过 config.cfg [MCP] shell_confirm = false 关闭，热加载生效）
-        if _shell_confirm_enabled():
-            if not _require_user_confirmation(command):
-                return "Error: Permission Denied by User. The user has explicitly rejected this action. You MUST stop immediately — do NOT retry, rephrase, or attempt any alternative method to accomplish the same goal. Inform the user that the action was cancelled."
+        if mode not in ("cmd", "powershell") or len(raw) > 1800 or len(cwd) > 260:
+            return "Error: Invalid command or directory"
+        import unicodedata
+        if any(unicodedata.category(c) in ("Cc", "Cf") for c in raw + cwd):
+            return "Error: Use a single visible command"
+        if not _require_user_confirmation(f"{mode} {command}\n工作目录 {cwd or Path.cwd()}"):
+            return "Error: Command not approved. Do not retry."
 
         if mode == "cmd": return _run_cmd(command, timeout, cwd)
         if mode == "powershell": return _run_powershell(command, timeout, cwd)

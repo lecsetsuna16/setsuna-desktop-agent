@@ -123,6 +123,8 @@ packs/*/auto_keywords.json
 ffmpeg/
 runtime/
 /.setsuna-python/
+/.setsuna-access/
+/user_files/
 /.python-stage-*/
 *.zip
 !extras/*.zip

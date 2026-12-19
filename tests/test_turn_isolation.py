@@ -96,7 +96,9 @@ class RemoteTurnTests(IsolatedCase):
                 patch.object(server, "main_loop", asyncio.get_running_loop()), \
                 patch.object(session_manager, "get_session", return_value=self.session), \
                 patch.object(server, "convert_to_wav", return_value=False) as convert:
-            response = await server.upload_audio(SimpleNamespace(file=io.BytesIO(b"data")), "id")
+            response = await server.upload_audio(
+                    SimpleNamespace(state=SimpleNamespace(owner=self.session.owner)),
+                    SimpleNamespace(file=io.BytesIO(b"data"), size=4, content_type="audio/wav"), "id")
             self.assertEqual(response.status_code, 409)
             convert.assert_not_called()
             self.assertFalse(list(self.root.rglob("*.wav")))
@@ -104,6 +106,21 @@ class RemoteTurnTests(IsolatedCase):
         path.touch()
         await self.handler.handle_web_audio(str(path), self.session)
         self.assertFalse(path.exists())
+
+    async def test_wrong_type_or_size_is_rejected_before_audio_conversion(self):
+        from resona_desktop_pet.web_server import server
+        request = SimpleNamespace(state=SimpleNamespace(owner="browser"))
+        self.session.owner = "browser"
+        with patch.object(server, "controller_ref", self.handler), patch.object(
+                server, "main_loop", asyncio.get_running_loop()), patch.object(
+                session_manager, "get_session", return_value=self.session), patch.object(
+                server, "convert_to_wav") as convert:
+            for size, mime, expected in [(server.MAX_AUDIO + 1, "audio/wav", 413), (4, "text/plain", 415)]:
+                file = SimpleNamespace(size=size, content_type=mime, file=io.BytesIO(b"data"))
+                response = await server.upload_audio(request, file, "id")
+                self.assertEqual(response.status_code, expected)
+            convert.assert_not_called()
+            self.assertFalse(list(self.root.rglob("*.wav")))
 
     async def test_failed_conversion_and_dispatch_remove_partial_outputs(self):
         from resona_desktop_pet.web_server import server
@@ -116,7 +133,9 @@ class RemoteTurnTests(IsolatedCase):
                     patch.object(session_manager, "get_session", return_value=self.session), \
                     patch.object(server, "convert_to_wav", side_effect=convert), \
                     patch.object(asyncio, "run_coroutine_threadsafe", side_effect=RuntimeError("closed")):
-                response = await server.upload_audio(SimpleNamespace(file=io.BytesIO(b"data")), "id")
+                response = await server.upload_audio(
+                    SimpleNamespace(state=SimpleNamespace(owner=self.session.owner)),
+                    SimpleNamespace(file=io.BytesIO(b"data"), size=4, content_type="audio/wav"), "id")
                 self.assertEqual(response.status_code, 500)
                 self.assertFalse(list(self.root.rglob("*.wav")))
 

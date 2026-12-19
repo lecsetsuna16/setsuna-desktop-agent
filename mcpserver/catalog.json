@@ -1,6 +1,6 @@
 {
   "command_proxy.mcp.py": {
-    "sha256": "75caafcbd40ab7c4aea8993724068144cfdc1de1d3e085143316c09c02eb01ae",
+    "sha256": "781737e61cae3ada1d6fb43cce2e459e0d711bc24116eba4d6724bb56fdbd8ad",
     "tools": [
       {
         "type": "function",
@@ -35,13 +35,13 @@
     ]
   },
   "filesystem_tools.mcp.py": {
-    "sha256": "4c90e3464a5a536e0d73721be7e5a8fd389d46474b9b64e786e0f04bce9d71b6",
+    "sha256": "3222cd4ce1450e144e27bfc7d2eaab6c9f0e9ee9f38eaa6c072251920a93baef",
     "tools": [
       {
         "type": "function",
         "function": {
           "name": "list_directory",
-          "description": "List all files and subdirectories in the specified path.",
+          "description": "List permitted files under user_files. Use '.' for the root.",
           "parameters": {
             "properties": {
               "path": {
@@ -61,7 +61,7 @@
         "type": "function",
         "function": {
           "name": "read_file",
-          "description": "Read the content of a file. Supports reading specific line ranges.",
+          "description": "Read a UTF-8 document relative to user_files.",
           "parameters": {
             "properties": {
               "path": {
@@ -91,7 +91,7 @@
         "type": "function",
         "function": {
           "name": "count_lines",
-          "description": "Get the total number of lines in a file.",
+          "description": "Count lines in a UTF-8 document in user_files.",
           "parameters": {
             "properties": {
               "path": {
@@ -111,7 +111,7 @@
         "type": "function",
         "function": {
           "name": "search_files",
-          "description": "Search for files in a directory using a glob pattern (e.g., '*.txt').",
+          "description": "Match filenames in one user_files directory, for example *.txt.",
           "parameters": {
             "properties": {
               "directory": {
@@ -136,7 +136,7 @@
         "type": "function",
         "function": {
           "name": "edit_lines",
-          "description": "Replace a range of lines in a file with new content.",
+          "description": "Edit a user_files document after local user confirmation.",
           "parameters": {
             "properties": {
               "path": {
@@ -171,7 +171,7 @@
         "type": "function",
         "function": {
           "name": "write_file",
-          "description": "Write content to a file. Overwrites if exists, creates if not.",
+          "description": "Save a UTF-8 txt/md/json/csv under user_files. Overwrites require local confirmation.",
           "parameters": {
             "properties": {
               "path": {

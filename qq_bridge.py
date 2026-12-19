@@ -19,6 +19,9 @@ import logging
 import re
 import time
 import websockets
+from pathlib import Path
+from urllib.parse import urlsplit
+from resona_desktop_pet.web_server.access import local_key
 
 # ── 配置区（修改这里）─────────────────────────────────────────────────────────
 OWNER_QQ       = "在这里填你的主QQ号"   # 只有这个 QQ 号的消息会被处理
@@ -49,7 +52,12 @@ def clean_response(text: str) -> str:
 async def query_resona(question: str) -> str:
     """向 Resona HTML WebSocket 发送问题，等待并返回回复文本。"""
     try:
-        async with websockets.connect(RESONA_WS_URL, open_timeout=5) as ws:
+        url = urlsplit(RESONA_WS_URL)
+        if url.scheme != "ws" or url.hostname not in ("localhost", "127.0.0.1") or url.username:
+            raise ValueError("QQ bridge requires a loopback URL")
+        key = local_key(Path(__file__).resolve().parent, "qq")
+        async with websockets.connect(RESONA_WS_URL, open_timeout=5, proxy=None,
+                                      additional_headers={"Authorization": "Bearer " + key}) as ws:
             # 握手
             await ws.send(json.dumps({
                 "pack_id": RESONA_PACK,
@@ -62,7 +70,7 @@ async def query_resona(question: str) -> str:
 
             # 发送问题
             await ws.send(json.dumps({"type": "text_input", "text": question}))
-            log.info(f"[Pet←QQ] 已发送: {question}")
+            log.info("[Pet←QQ] 已发送")
 
             # 等待 speak 消息
             deadline = time.time() + RESPONSE_TIMEOUT
@@ -116,7 +124,7 @@ async def run_bridge():
         try:
             log.info(f"[Bridge] 正在连接 NapCat: {NAPCAT_WS_URL}")
             async with websockets.connect(NAPCAT_WS_URL, open_timeout=10) as ws:
-                log.info(f"[Bridge] 已连接，监听来自 {OWNER_QQ} 的私信...")
+                log.info("[Bridge] 已连接")
 
                 async for raw in ws:
                     try:
@@ -138,12 +146,12 @@ async def run_bridge():
                     if not text:
                         continue
 
-                    log.info(f"[QQ→Pet] {text}")
+                    log.info("[QQ→Pet] 已收信")
                     response = await query_resona(text)
 
                     if response:
                         cleaned = clean_response(response)
-                        log.info(f"[Pet→QQ] {cleaned}")
+                        log.info("[Pet→QQ] 回复就绪")
                         await send_private_msg(ws, OWNER_QQ, cleaned)
                     else:
                         log.warning("[Bridge] 桌宠无回应，未发送回复")
@@ -159,7 +167,6 @@ async def run_bridge():
 if __name__ == "__main__":
     log.info("=" * 40)
     log.info("  Resona QQ Bridge")
-    log.info(f"  主人QQ  : {OWNER_QQ}")
     log.info(f"  NapCat  : {NAPCAT_WS_URL}")
     log.info(f"  Resona  : {RESONA_WS_URL}")
     log.info("=" * 40)

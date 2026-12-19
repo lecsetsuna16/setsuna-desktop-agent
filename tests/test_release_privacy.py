@@ -9,6 +9,12 @@ POWERSHELL = shutil.which('pwsh') or shutil.which('powershell')
 
 
 class ReleasePrivacyTests(unittest.TestCase):
+    def test_pairing_and_user_documents_are_not_tracked(self):
+        for name in (".setsuna-access/web.key", ".setsuna-access/qq.key",
+                     ".setsuna-access/external.key", "user_files/note.md"):
+            self.assertEqual(subprocess.run(["git", "check-ignore", "--no-index", "-q", name],
+                                             cwd=ROOT).returncode, 0)
+
     def test_startup_does_not_dump_user_settings(self):
         for name in ("main.py", "resona_desktop_pet/config/config_manager.py"):
             self.assertNotIn("print_all_configs(", (ROOT / name).read_text(encoding="utf8"))

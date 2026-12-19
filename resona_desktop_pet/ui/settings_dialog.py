@@ -291,7 +291,7 @@ class SettingsDialog(QDialog):
                    ("tools", "外部 MCP 工具"), ("cover", "翻唱接口")) if available[key]]
         layout.addRow("其他已检测组件", QLabel("、".join(details) or "无"))
         note = QLabel("保存后切换外观和已装功能。对话模型从下一次请求开始使用。Web 与外部接口需重启。\n"
-                      "加装扩展时，将同版 ZIP 放进 downloads，再运行 install.cmd。翻唱还需 RVC 和 UVR。")
+                      "本机网页配对码在 .setsuna-access/web.key。外部接口单独认证，详见 docs/MODULES.md。")
         note.setObjectName("note")
         note.setWordWrap(True)
         layout.addRow(note)

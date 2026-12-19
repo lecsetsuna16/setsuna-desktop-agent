@@ -3,6 +3,7 @@ import shutil
 
 RELEASE = "https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/"
 PACKS_URL = RELEASE + "v110.20261219"
+SECURITY_URL = RELEASE + "v110.20261219.5"
 ENGINE_URL = RELEASE + "v110.20261218"
 ENGINE = {
     "engine": (2769353, "7d8147147d6a91a891fa4d50a5eb7deaad867007d9e82731a2377bf8daed6bea"),
@@ -30,8 +31,8 @@ PRESETS = {
 }
 NOTICES = {
     "behavior": "允许按本地规则感知应用和窗口等事件。沿用当前感知权限。",
-    "tools": "启用桌面工具、记忆写入和技能。工具可读写文件、执行命令或联网，请保留命令确认。",
-    "web": "启用网页和 QQ 接口。新配置仅监听本机，已有配置沿用你的监听地址。不会登录 QQ。",
+    "tools": "启用桌面工具、记忆写入和技能。工具可读写文件、执行命令或联网，执行命令及覆盖文件须本机确认。",
+    "web": "启用网页和 QQ 接口。仅允许本机访问，网页需要配对码。不会登录 QQ。",
     "stt": "启用听写快捷键。录音在本机识别，识别结果会发送给对话模型。",
     "rp": "开启朗读、麦克风听写、感知、主动对话、定时提醒、工具和技能。工具可读写文件、联网和执行命令。",
     "basic": "停用扩展并回到静态文字模式。保留文件、密钥和记忆。",
@@ -115,7 +116,7 @@ def finish(root, key):
     if key in ("voice", "rp", "rp_chibi"):
         voice_status(root)
     if key == "web":
-        print("重启桌宠，默认网址 http://127.0.0.1:8000/ 。QQ 需配置 qq_bridge.py 和外部客户端。")
+        print("重启桌宠，默认网址 http://127.0.0.1:8000/ 。网页配对码在 .setsuna-access/web.key。QQ 需配置 qq_bridge.py 和外部客户端。")
     if key == "ocr":
         print("已准备腾讯 OCR 依赖。请在中控面板 → 识图中选择腾讯、填入凭据并自行开启。")
     if key == "cover":

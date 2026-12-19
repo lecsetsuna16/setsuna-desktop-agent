@@ -80,37 +80,6 @@
     <!-- Audio Player -->
     <audio id="audio-player" style="display:none;"></audio>
 
-    <script>
-        window.__RES_WEB_VERSION = "20260222_2";
-        window.__clientLog = function (level, message, extra) {
-            try {
-                const payload = {
-                    level: level || "info",
-                    message: String(message || ""),
-                    extra: extra || null,
-                    href: location.href,
-                    userAgent: navigator.userAgent,
-                    ts: Date.now()
-                };
-                if (navigator.sendBeacon) {
-                    navigator.sendBeacon("/__client_log", JSON.stringify(payload));
-                } else {
-                    fetch("/__client_log", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify(payload)
-                    }).catch(() => {});
-                }
-            } catch (e) {}
-        };
-        window.addEventListener("error", (e) => {
-            window.__clientLog("error", e.message, { filename: e.filename, lineno: e.lineno, colno: e.colno });
-        });
-        window.addEventListener("unhandledrejection", (e) => {
-            window.__clientLog("error", "unhandledrejection", { reason: String(e.reason || "") });
-        });
-        window.__clientLog("info", "index loaded", { version: window.__RES_WEB_VERSION });
-    </script>
-    <script src="static/js/main.js?v=20260222_2"></script>
+    <script src="static/js/main.js?v=20261219_5"></script>
 </body>
 </html>

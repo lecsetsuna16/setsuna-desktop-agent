@@ -1,7 +1,3 @@
-console.log('[WEB] main.js loaded', window.__RES_WEB_VERSION || '');
-if (window.__clientLog) {
-    window.__clientLog("info", "main.js loaded", { version: window.__RES_WEB_VERSION || "" });
-}
 const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const wsUrl = `${wsProtocol}//${window.location.host}/ws`;
 
@@ -108,14 +104,17 @@ function connect() {
 
     socket.onmessage = (event) => {
         const msg = JSON.parse(event.data);
-        console.log('[WS] Message', msg.type, msg);
         handleMessage(msg);
     };
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
         requestedPack = null;
         console.log('[WS] Disconnected');
         statusIndicator.className = 'status-dot disconnected';
+        if (event && event.code === 1008) {
+            window.location.reload();
+            return;
+        }
         setTimeout(connect, 3000);
     };
     
@@ -223,7 +222,6 @@ function handleMessage(msg) {
 
         socket.send(JSON.stringify({ type: 'get_outfits' }));
         
-        console.log('Session initialized:', sessionId);
     } else if (msg.type === 'outfits_list') {
         if (outfitSelect && msg.outfits) {
             outfitSelect.innerHTML = '';
@@ -362,7 +360,7 @@ function updateSettingsUI(config) {
 
 
 function showDialog(text, duration = 0) {
-    console.log("showDialog called but deprecated:", text);
+    // Legacy no-op.
 }
 
 

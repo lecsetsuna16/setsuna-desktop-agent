@@ -106,6 +106,9 @@ def installed(root, name, info):
         path = root / relative
         if not path.is_file():
             return False
+        expected = info.get("code_sha256", {}).get(relative)
+        if expected and hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            return False
         actual = path.stat().st_size
         if (size and not actual) or (path.suffix.lower() in {
                 ".onnx", ".ckpt", ".pth", ".moc3", ".bin"} and actual != size):
@@ -242,7 +245,10 @@ def main(argv=None):
             continue
         if not path.exists() and args.base_url:
             print(f"正在下载 {path.name}（{info['bytes']/2**20:.1f} MiB）", flush=True)
-            fetch(args.base_url, path, info)
+            base = args.base_url
+            if base == presets.PACKS_URL and name in ("web", "tools"):
+                base = presets.SECURITY_URL
+            fetch(base, path, info)
         if not path.exists():
             parser.error(f"请将 {info['file']} 放入 downloads 目录")
         check(path, info)

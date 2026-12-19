@@ -42,7 +42,7 @@ class WebHandlers:
             try:
                 await self._reply(text, session, origin)
             except Exception as exc:
-                await session.send_json({"type": "error", "message": str(exc)}, origin)
+                await session.send_json({"type": "error", "message": "Request failed"}, origin)
             finally:
                 await self._idle(session, origin)
 
@@ -99,7 +99,7 @@ class WebHandlers:
         if not session.owns(origin):
             return
         if response.error:
-            await session.send_json({"type": "error", "message": response.error}, origin)
+            await session.send_json({"type": "error", "message": "Model request failed"}, origin)
             return
         audio_path, duration = None, 0.0
         if self.config.sovits_enabled and response.text_tts:
@@ -107,45 +107,15 @@ class WebHandlers:
                 response.text_tts, response.emotion, pack_id=current_pack_id,
                 current=lambda: session.owns(origin))
             if result.audio_path:
-                audio_path = f"/temp/{Path(result.audio_path).name}"
+                audio_path = result.audio_path
                 duration = result.duration
         rel_path = (pm.resolve_sprite_path(current_pack_id, current_outfit, response.emotion)
                     if response.emotion else None)
         await session.send_json({
             "type": "speak", "text": response.text_display, "emotion": response.emotion,
-            "audio_url": audio_path, "duration": duration,
+            "audio_path": audio_path, "duration": duration,
             "image_url": f"/packs/{rel_path}" if rel_path else None,
         }, origin)
-
-    async def handle_web_settings_update(self, settings: dict, session: ClientSession):
-        session.touch()
-        updated = False
-
-        if "stt_silence_threshold" in settings:
-            try:
-                val = float(settings["stt_silence_threshold"])
-                self.config.set("STT", "silence_threshold", val)
-                updated = True
-            except: pass
-
-        if "stt_max_duration" in settings:
-            try:
-                val = float(settings["stt_max_duration"])
-                self.config.set("STT", "max_duration", val)
-                updated = True
-            except: pass
-
-        if updated:
-            self.config.save()
-            self.settings_updated.emit()
-
-            await session_manager.broadcast_all({
-                "type": "config_updated",
-                "config": {
-                    "stt_max_duration": self.config.stt_max_duration,
-                    "stt_silence_threshold": self.config.stt_silence_threshold
-                }
-            })
 
     async def handle_web_pack_switch(self, pack_id: str, session: ClientSession, socket=None):
         if socket is not None and session.websocket is not socket:
@@ -179,7 +149,7 @@ class WebHandlers:
 
         except Exception as e:
             log(f"[Web] Pack switch failed: {e}")
-            await session.send_json({"type": "error", "message": f"Pack switch failed: {str(e)}"}, origin)
+            await session.send_json({"type": "error", "message": "Pack switch failed"}, origin)
 
     async def handle_web_start_recording(self, session: ClientSession, origin=None):
         origin = origin or session.origin
@@ -256,13 +226,13 @@ class WebHandlers:
                 # Recognition owns this converted upload only until it returns.
                 Path(file_path).unlink(missing_ok=True)
             if result.error or not (result.text or "").strip():
-                await session.send_json({"type": "error", "message": result.error or "未检测到语音"}, origin)
+                await session.send_json({"type": "error", "message": "未检测到语音或识别失败"}, origin)
                 return
             if await session.send_json({"type": "transcription", "text": result.text}, origin):
                 forwarded = True
                 await self.handle_web_query(result.text, session, origin)
         except Exception as exc:
-            await session.send_json({"type": "error", "message": str(exc)}, origin)
+            await session.send_json({"type": "error", "message": "Request failed"}, origin)
         finally:
             Path(file_path).unlink(missing_ok=True)
             if not forwarded:

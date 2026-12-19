@@ -416,7 +416,7 @@ class ConfigManager:
 
     @property
     def external_ws_host(self) -> str:
-        return self.get("ExternalAPI", "host", "127.0.0.1")
+        return "127.0.0.1"
 
     @property
     def external_ws_port(self) -> int:
@@ -708,7 +708,7 @@ class ConfigManager:
 
     @property
     def mcp_shell_confirm(self) -> bool:
-        return self.getboolean("MCP", "shell_confirm", True)
+        return True  # Legacy callers cannot turn off command approval.
 
     @property
     def skills_enabled(self) -> bool:
@@ -777,7 +777,7 @@ class ConfigManager:
 
     @property
     def html_host(self) -> str:
-        return self.get("HTML", "host", "0.0.0.0")
+        return "127.0.0.1"
 
     @property
     def html_port(self) -> int:

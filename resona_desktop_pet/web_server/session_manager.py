@@ -1,4 +1,6 @@
 import uuid
+import secrets
+from pathlib import Path
 import time
 import asyncio
 from typing import Dict, Optional
@@ -18,6 +20,8 @@ def trusted_web_source(client_type) -> str:
 class ClientSession:
     def __init__(self, session_id: str, pack_id: str, history_max_rounds: int):
         self.session_id = session_id
+        self.owner = None
+        self.audio = {}
         self.pack_id = pack_id
         self.client_type = "unknown"
         self.outfit = None
@@ -30,6 +34,7 @@ class ClientSession:
 
     def select_pack(self, pack_id):
         if pack_id != self.pack_id:
+            self.audio.clear()
             self.history = ConversationHistory(max_rounds=self.history.max_rounds)
             self.outfit = None
             self.pack_id = pack_id
@@ -48,19 +53,32 @@ class ClientSession:
         if not self.owns(origin):
             return False
 
-        async def deliver():
+        async def deliver(message):
             if not self.owns(origin):
                 return False
+            # Issue a short-lived per-connection handle. Never send local paths.
+            body = message.get("task") if message.get("type") == "timer_event" else message
+            if isinstance(body, dict) and "audio_path" in body:
+                body = dict(body)
+                local = body.pop("audio_path")
+                body.pop("audio_url", None)
+                if local:
+                    ticket = secrets.token_urlsafe(24)
+                    if len(self.audio) >= 16:
+                        del self.audio[next(iter(self.audio))]
+                    self.audio[ticket] = (Path(local).absolute(), time.monotonic() + 300)
+                    body["audio_url"] = "/audio/" + ticket
+                message = dict(message, task=body) if "task" in message else body
             await origin[0].send_json(message)
             return True
 
         try:
             loop = self.socket_loop
             if loop is None or loop is asyncio.get_running_loop():
-                return await deliver()
+                return await deliver(message)
             if not loop.is_running():
                 return False
-            pending = deliver()
+            pending = deliver(message)
             try:
                 future = asyncio.run_coroutine_threadsafe(pending, loop)
             except RuntimeError:

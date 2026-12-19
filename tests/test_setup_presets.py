@@ -143,6 +143,26 @@ class SetupTests(unittest.TestCase):
         self.assertTrue(ConfigManager(str(self.cfg)).behavior_enabled)
         self.assertEqual((self.root / rel).read_text(), '[{"custom":true}]')
 
+    def test_security_release_and_stale_code(self):
+        import hashlib
+        self.prepare("tools", "web")
+        for key in ("tools", "web"):
+            entry = self.catalog[key]
+            path = self.root / "downloads" / entry["file"]
+            cached = path.read_bytes()
+            path.unlink()
+            def get(base, dest, info):
+                self.assertEqual(base, presets.SECURITY_URL)
+                dest.write_bytes(cached)
+            with patch("builtins.input", return_value="y"), patch.object(
+                    installer, "fetch", side_effect=get), patch("subprocess.run"):
+                installer.main(["--preset", key])
+            rel = f"models/{key}/model.bin"
+            entry["code_sha256"] = {rel: hashlib.sha256(b"fixture").hexdigest()}
+            self.assertTrue(installer.installed(self.root, key, entry))
+            (self.root / rel).write_bytes(b"changed")
+            self.assertFalse(installer.installed(self.root, key, entry))
+
     def test_pip_failure_allows_plain_retry_without_removing_other_packs(self):
         import subprocess
         self.prepare('chibi', 'tools')

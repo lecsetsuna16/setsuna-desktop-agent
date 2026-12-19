@@ -109,8 +109,18 @@ try {
         "auto_keywords.json", "new_prompt.txt", "character_prompt.txt", "character_prompt_live2d_*.txt", "*.local.txt"
     )
     Copy-Dir "$root\packs\setsuna" "packs\setsuna" $staging `
-        -ExcludeDirs $( @("models", "memory", "prompts", "live2d", "mmd") ) `
+        -ExcludeDirs $( @("models", "memory", "prompts", "live2d", "mmd", "event_audio") ) `
         -ExcludeFiles $setsunaExcludeFiles
+    $rulesPath = Join-Path $root 'packs\setsuna\logic\triggers.json'
+    $events = Join-Path $root 'packs\setsuna\assets\audio\event_audio'
+    if ((Test-Path -LiteralPath $rulesPath) -and (Test-Path -LiteralPath $events)) {
+        $rules = Get-Content -LiteralPath $rulesPath -Encoding UTF8 -Raw | ConvertFrom-Json
+        $clips = @($rules.actions.voice_file)
+        $eventOut = Join-Path $staging 'packs\setsuna\assets\audio\event_audio'
+        New-Item -ItemType Directory -Path $eventOut -Force | Out-Null
+        Get-ChildItem -LiteralPath $events -File -Filter '*.wav' | Where-Object { $clips -contains $_.Name } |
+            Copy-Item -Destination $eventOut
+    }
     $publicCard = Join-Path $root 'packs\setsuna\prompts\SOUL.txt'
     if (Test-Path -LiteralPath $publicCard) {
         $promptFolder = Join-Path $staging 'packs\setsuna\prompts'

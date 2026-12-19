@@ -1,6 +1,6 @@
 # 雪菜桌宠 · v110
 
-[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.4/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.4) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
+[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.5/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.5) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
 
 Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态外观、语音、听写、感知与工具都可以独立安装。后台服务默认按需启动，空闲五分钟后释放。
 
@@ -20,11 +20,15 @@ Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态
 
 立绘、全身和 Q 版共用一张人格卡。程序根据当前外观和可用功能添加表情、播放器、工具及朗读规则。中控面板 → 对话模型 · LLM → 人格卡 可以查看当前文件并打开所在目录。
 
-**旧用户请先看[升级步骤](docs/MODULES.md#从旧版升级)。** 新版 SOUL.txt 需要配合新版基础包使用。这版更新基础包，10 个扩展沿用 v110.20261219，已经下载的同版文件可以复用。
+**旧用户请先看[升级步骤](docs/MODULES.md#从旧版升级)。** 新版 SOUL.txt 需要配合新版基础包使用。本次请使用新基础包，重新获取 tools、web 和 behavior。不要把旧的脚本、服务目录和配对密钥复制过来。
+
+## 权限变化
+
+文件工具只访问桌宠目录下的 `user_files`。覆盖现有文档和执行命令都需要本机确认。Web 仅限本机，开启后重启，在 `http://127.0.0.1:8000/` 输入 `.setsuna-access/web.key` 内的配对码。QQ 桥和外部接口各用独立密钥。请勿分享整个安装目录。[使用说明与密钥重置](docs/MODULES.md#本机配对和文件权限)
 
 ## 第一次运行
 
-1. 准备 Windows 10/11 x64 和网络连接，无需预装 Python。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.4/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
+1. 准备 Windows 10/11 x64 和网络连接，无需预装 Python。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.5/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
 2. 双击 `一键配置.cmd`，首次运行会检查环境。没有可用 Python 时，会自动下载独立版 3.12 到桌宠目录。看到菜单后输入 `01` 回车，等安装完成再双击 `run.bat`。未设置模型时可以先查看和拖动桌宠。
 3. 右键打开中控面板，选择模型，填写自己的服务配置。运行 `install.cmd --shortcut` 可创建桌面快捷方式。
 
@@ -43,8 +47,8 @@ install.cmd --base-url https://github.com/lecsetsuna16/setsuna-desktop-agent/rel
 | 动态外观 | [全身 v110](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-fullbody_v110.zip) 或 [Q 版](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-chibi.zip) | 同时只激活一种外观，3D 待开发 |
 | 其他立绘 | [outfits](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-outfits.zip) | 另两套静态服装 |
 | 语音交互 | [voice](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-voice.zip) · [stt](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-stt.zip) | 朗读另需下方引擎，听写自带 SenseVoice INT8 |
-| 事件和工具 | [behavior](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-behavior.zip) · [tools](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-tools.zip) | Trigger 可在中控面板关闭。请按需启用文件、网络和命令工具 |
-| 扩展 | [web](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-web.zip) · [ocr](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-ocr.zip) · [cover](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-cover.zip) | 外部服务需自行配置。翻唱仅含扩展代码，详见 [RVC 配置指南](docs/RVC.md) |
+| 事件和工具 | [behavior](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-behavior.zip) · [tools](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.5/setsuna-tools.zip) | Trigger 可在中控面板关闭。请按需启用文件、网络和命令工具 |
+| 扩展 | [web](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.5/setsuna-web.zip) · [ocr](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-ocr.zip) · [cover](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-cover.zip) | 外部服务需自行配置。翻唱仅含扩展代码，详见 [RVC 配置指南](docs/RVC.md) |
 
 `install.cmd --list` 查看功能包。备齐全身、voice、stt、behavior、tools 后运行 `install.cmd --rp` 可启用完整陪伴组合。选择 Q 版可换用 `install.cmd --rp chibi`。运行 `install.cmd --basic` 可回到静态文字模式，保留配置和已下载的文件。
 

@@ -6,9 +6,10 @@ def convert_to_wav(input_path: str, output_path: str, target_sr: int = 16000) ->
     try:
         cmd = [
             "ffmpeg", 
-            "-y", 
+            "-nostdin", "-y", "-v", "error", "-protocol_whitelist", "file,pipe",
+            "-format_whitelist", "matroska,webm,wav,ogg,mov,mp4,m4a,3gp,3g2,mj2",
             "-i", str(input_path), 
-            "-ar", str(target_sr), 
+            "-t", "120", "-vn", "-ar", str(target_sr),
             "-ac", "1", 
             "-f", "wav", 
             str(output_path)
@@ -19,7 +20,7 @@ def convert_to_wav(input_path: str, output_path: str, target_sr: int = 16000) ->
             stdout=subprocess.PIPE, 
             stderr=subprocess.PIPE,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
-            check=False
+            timeout=30, check=False
         )
         
         if result.returncode != 0:

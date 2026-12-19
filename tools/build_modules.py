@@ -144,7 +144,13 @@ def overlay(name):
     elif name == "behavior":
         yield f"{APP}/behavior_monitor.py"
         yield f"{PACK}/logic/triggers.json"
-        yield from files(f"{ASSETS}/audio", "event_audio/**/*.wav", "error_audio/**/*.wav")
+        # Do not ship retired or private clips left in the workstation's event directory.
+        rules = json.loads((ROOT / PACK / "logic/triggers.json").read_text(encoding="utf-8-sig"))
+        clips = {action.get("voice_file") for rule in rules for action in rule.get("actions", [])}
+        for path in files(f"{ASSETS}/audio", "event_audio/**/*.wav"):
+            if Path(path).name in clips:
+                yield path
+        yield from files(f"{ASSETS}/audio", "error_audio/**/*.wav")
     elif name == "outfits":
         yield from sprites(1)
         yield from sprites(2)
@@ -158,7 +164,7 @@ def overlay(name):
             yield f"skills/{folder}/SKILL.md"
     elif name == "web":
         yield from ("qq_bridge.py", "start_qq_bridge.bat", f"{APP}/utils/audio_utils.py",
-                    f"{APP}/web_server/server.py", f"{APP}/web_server/handlers.py")
+                    f"{APP}/web_server/server.py", f"{APP}/web_server/access.py", f"{APP}/web_server/handlers.py")
         yield from files(f"{APP}/web_server/static", "index.html", "css/*.css", "js/*.js")
     elif name == "cover":
         yield from files(f"{APP}/cover", "*.py", "LICENSE-MakotoPet.txt")
@@ -212,6 +218,9 @@ def build(output, name, catalog):
             "bytes": dest.stat().st_size, "installed": size, "sha256": digest(dest)}
     if name != "core":
         info["files"] = files
+        if name in ("web", "tools"):
+            info["code_sha256"] = {rel: digest(public_file(rel)) for rel in inputs
+                                   if rel.endswith((".py", ".js", ".html")) and rel != "qq_bridge.py"}
     print(f"{name:16s} {info['bytes']/2**20:8.2f} MiB -> {size/2**20:8.2f} MiB", flush=True)
     return info
 

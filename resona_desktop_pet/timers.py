@@ -196,14 +196,6 @@ class TimerScheduler(QObject):
                 if not task.get("broadcasted"):
                     task_copy = task.copy()
                     task_pack_id = task_copy.get("pack_id") or getattr(self.config.pack_manager, "active_pack_id", "") or "default"
-                    if task_copy.get("audio_path"):
-                        try:
-                            audio_p = Path(task_copy["audio_path"])
-                            temp_dir = self.project_root / "TEMP"
-                            if temp_dir in audio_p.parents:
-                                task_copy["audio_url"] = f"/temp/{audio_p.name}"
-                        except:
-                            pass
                     if task_copy.get("emotion"):
                         try:
                             rel_path = self.config.pack_manager.resolve_sprite_path(

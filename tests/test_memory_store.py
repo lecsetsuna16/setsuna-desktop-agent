@@ -218,7 +218,8 @@ class PermissionTests(StoreCase):
             for check in (tools._check_writable, tools._check_readable):
                 with self.assertRaises(ValueError):
                     check(ROOT / item)
-        tools._check_writable(ROOT / "packs" / "demo" / "notes.txt")
+        with self.assertRaises(ValueError):
+            tools._check_writable(ROOT / "packs" / "demo" / "notes.txt")
 
     def test_web_clients_cannot_claim_desktop(self):
         self.assertEqual("web_client", trusted_web_source("desktop"))

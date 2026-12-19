@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from resona_desktop_pet.logging_utils import loggable
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
-from fastapi.middleware.cors import CORSMiddleware
+from .access import MAX_AUDIO, WebAccess, Window, bearer, local_key
 import uvicorn
 import asyncio
 import threading
@@ -33,19 +33,24 @@ async def lifespan(app):
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+access = WebAccess()
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+@app.middleware("http")
+async def protect(request, call_next):
+    if not controller_ref:
+        return JSONResponse({"error": "Not ready"}, 503)
+    response = await access.http(request, call_next, controller_ref.config.html_port)
+    response.headers.update({"Cache-Control": "no-store", "X-Frame-Options": "DENY",
+                             "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
+                             "Cross-Origin-Resource-Policy": "same-origin"})
+    return response
+
 
 controller_ref = None
 main_loop = None
-BEACON_PORT = 50123
+
 
 class PackAssetFiles(StaticFiles):
     """Serve only packs/<pack>/assets/...: memory, prompts and logic hold personal data."""
@@ -200,42 +205,66 @@ def set_controller(controller, loop):
     controller_ref = controller
     main_loop = loop
 
-def start_udp_beacon(http_port: int, stop_event: threading.Event):
-    def run():
-        payload = json.dumps({"type": "resona_server", "port": http_port}).encode("utf-8")
-        while not stop_event.is_set():
-            try:
-                import socket
-                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-                s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-                s.sendto(payload, ("255.255.255.255", BEACON_PORT))
-                s.close()
-            except Exception:
-                pass
-            stop_event.wait(2.0)
-    threading.Thread(target=run, daemon=True).start()
+def valid_pack(pm, name):
+    return (isinstance(name, str) and name not in ("", ".", "..")
+            and not any(ch in name for ch in "/\\:")
+            and ((pm.packs_dir / name / "pack.json").is_file() or name == pm.active_pack_id))
+
+
+@app.get("/audio/{ticket}")
+async def session_audio(request: Request, ticket: str):
+    root = (Path(controller_ref.project_root) / "TEMP").absolute()
+    for session in list(session_manager.sessions.values()):
+        if session.owner != request.state.owner or session.websocket is None:
+            continue
+        grant = session.audio.get(ticket)
+        if grant and grant[1] > time.monotonic():
+            path = grant[0]
+            if (path.parent == root and path.suffix.lower() == ".wav" and path.resolve() == path
+                    and path.is_file() and path.stat().st_nlink == 1):
+                return FileResponse(path, media_type="audio/wav")
+    return JSONResponse({"error": "Audio unavailable"}, 404)
+
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
+    if not controller_ref:
+        return await websocket.close(code=1008)
+    cfg = controller_ref.config
+    port = cfg.html_port
+    qq = bearer(websocket.headers, access.qq)
+    owner = "qq" if qq else access.browser(websocket, port)
+    if (not owner or not access.same_site(websocket.headers, port, required=not qq)
+            or not access.connections.take()):
+        return await websocket.close(code=1008)
     await websocket.accept()
-    client_id = str(websocket.client.host)
     
     session = None
     try:
-        init_data = await websocket.receive_json()
+        init_data = await asyncio.wait_for(websocket.receive_json(), timeout=8)
         pack_id = init_data.get("pack_id", "default")
         sess_id = init_data.get("session_id")
-        client_type = init_data.get("client_type", "web_app")
+        client_type = "qq_bridge" if qq else "web_app"
 
         if (pack_id == "default" or not pack_id) and controller_ref:
             pack_id = controller_ref.config.pack_manager.active_pack_id
 
-        session = None
-        if sess_id:
-            session = session_manager.get_session(sess_id)
-        
-        if not session:
+        if not valid_pack(cfg.pack_manager, pack_id):
+            return await websocket.close(code=1008)
+        limit = max(1, cfg.html_max_connections)
+        if sum(s.websocket is not None for s in session_manager.sessions.values()) >= limit:
+            return await websocket.close(code=1013)
+        session = session_manager.get_session(sess_id) if isinstance(sess_id, str) else None
+        if not session or session.owner != owner:
+            if len(session_manager.sessions) >= max(64, limit * 4):
+                idle = [s for s in session_manager.sessions.values() if s.websocket is None]
+                if not idle:
+                    return await websocket.close(code=1013)
+                session_manager.remove_session(min(idle, key=lambda s: s.last_active).session_id)
             session = session_manager.create_session(pack_id, 20)
+            session.owner = owner
+        session.audio.clear()
+        rate = Window(60)
         
         session.select_pack(pack_id)
         session.socket_loop = asyncio.get_running_loop()
@@ -262,11 +291,15 @@ async def websocket_endpoint(websocket: WebSocket):
             msg = await websocket.receive_json()
             if session.websocket is not websocket:
                 break
+            if not rate.take() or (not qq and owner != access.browser(websocket, port)):
+                return await websocket.close(code=1008)
             session.touch()
             msg_type = msg.get("type")
 
             if msg_type == "text_input":
                 text = msg.get("text", "")
+                if not isinstance(text, str) or len(text) > 8192:
+                    return await websocket.close(code=1009)
                 if text and controller_ref and main_loop:
                     asyncio.run_coroutine_threadsafe(
                         controller_ref.handle_web_query(text, session, session.origin),
@@ -307,7 +340,7 @@ async def websocket_endpoint(websocket: WebSocket):
                             "current_outfit": session.outfit or controller_ref.config.default_outfit
                         })
                     except Exception as e:
-                         await websocket.send_json({"type": "error", "message": f"Failed to get outfits: {e}"})
+                         await websocket.send_json({"type": "error", "message": "Failed to get outfits"})
 
             elif msg_type == "set_outfit":
                 outfit_id = msg.get("outfit_id")
@@ -328,38 +361,42 @@ async def websocket_endpoint(websocket: WebSocket):
                 if controller_ref and main_loop and settings:
                     if "active_pack" in settings:
                          pack_id = settings["active_pack"]
-                         print(f"Switching pack to: {pack_id}")
+                         if not valid_pack(cfg.pack_manager, pack_id):
+                             return await websocket.close(code=1008)
                          asyncio.run_coroutine_threadsafe(
                              controller_ref.handle_web_pack_switch(pack_id, session, websocket),
                              main_loop
                          )
                     else:
-                        asyncio.run_coroutine_threadsafe(
-                            controller_ref.handle_web_settings_update(settings, session),
-                            main_loop
-                        )
+                        await websocket.send_json({"type": "error", "message": "Change settings on desktop"})
 
     except Exception as e:
         pass
     finally:
         if session and session.websocket is websocket:
             session.websocket = None
+            session.audio.clear()
 
 @app.post("/upload_audio")
 async def upload_audio(
+    request: Request,
     file: UploadFile = File(...), 
     session_id: str = Form(...)
 ):
     if not controller_ref:
         return JSONResponse({"error": "Backend not ready"}, status_code=503)
     session = session_manager.get_session(session_id)
-    if not session:
+    if not session or session.owner != request.state.owner:
         return JSONResponse({"error": "Invalid session"}, status_code=404)
     if not controller_ref.config.stt_enabled:
         return JSONResponse({"error": "请先安装并开启 STT"}, status_code=409)
     if not main_loop or not main_loop.is_running() or session.websocket is None:
         return JSONResponse({"error": "Audio session offline"}, status_code=503)
 
+    if file.size is None or file.size > MAX_AUDIO:
+        return JSONResponse({"error": "Audio too large"}, status_code=413)
+    if (file.content_type or "").split(";")[0] not in ("audio/webm", "audio/wav", "audio/x-wav", "audio/ogg", "audio/mp4"):
+        return JSONResponse({"error": "Unsupported audio"}, status_code=415)
     origin = session.origin
     upload_dir = Path(controller_ref.project_root) / controller_ref.config.html_upload_dir
     source = upload_dir / f"web_audio_{uuid.uuid4().hex}.wav"
@@ -368,8 +405,13 @@ async def upload_audio(
     try:
         upload_dir.mkdir(parents=True, exist_ok=True)
         with source.open("xb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-        if not convert_to_wav(source, converted):
+            remaining = MAX_AUDIO
+            while block := file.file.read(65536):
+                remaining -= len(block)
+                if remaining < 0:
+                    return JSONResponse({"error": "Audio too large"}, status_code=413)
+                buffer.write(block)
+        if not await asyncio.to_thread(convert_to_wav, source, converted):
             return JSONResponse({"error": "Audio conversion failed. Check ffmpeg."}, status_code=500)
         job = controller_ref.handle_web_audio(str(converted), session, origin)
         try:
@@ -382,7 +424,7 @@ async def upload_audio(
         dispatched = True
         return {"status": "processing"}
     except Exception as exc:
-        return JSONResponse({"error": str(exc)}, status_code=500)
+        return JSONResponse({"error": "Audio processing failed"}, status_code=500)
     finally:
         source.unlink(missing_ok=True)
         if not dispatched:
@@ -414,45 +456,12 @@ async def get_index():
         })
     return JSONResponse({"error": "Server not ready"}, status_code=503)
 
-@app.get("/__static_info")
-async def get_static_info():
-    if controller_ref:
-        static_path = resolve_static_path(controller_ref, controller_ref.config.html_static_dir)
-        index_path = static_path / "index.html"
-        has_marker = False
-        size = None
-        mtime = None
-        try:
-            size = index_path.stat().st_size
-            mtime = index_path.stat().st_mtime
-            with open(index_path, "r", encoding="utf-8") as f:
-                has_marker = "__RES_WEB_VERSION" in f.read()
-        except Exception:
-            pass
-        return JSONResponse({
-            "static_path": str(static_path),
-            "index_path": str(index_path),
-            "index_size": size,
-            "index_mtime": mtime,
-            "index_has_marker": has_marker
-        })
-    return JSONResponse({"error": "Server not ready"}, status_code=503)
-
-@app.post("/__client_log")
-async def client_log(request: Request):
-    try:
-        data = await request.json()
-    except Exception:
-        data = None
-    print(f"[Web] ClientLog: {loggable(data)}")
-    return {"status": "ok"}
-
 class WebServerThread(threading.Thread):
     def __init__(self, controller, loop, host, port, static_dir):
         super().__init__()
         self.controller = controller
         self.loop = loop
-        self.host = host
+        self.host = "127.0.0.1"  # Never inherit public bindings from older config files.
         self.port = port
         self.static_dir = static_dir
         self.daemon = True
@@ -473,30 +482,16 @@ class WebServerThread(threading.Thread):
         
         static_path = resolve_static_path(self.controller, self.static_dir)
         print(f"[Web] Static path: {static_path}")
-        if self.controller.config.html_udp_beacon_enabled:
-            start_udp_beacon(self.port, self.stop_event)
-        
-        try:
-            import socket
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.connect(("8.8.8.8", 80))
-            local_ip = s.getsockname()[0]
-            s.close()
-            print(f"\n[Web] Server is running! Access it from your phone at: http://{local_ip}:{self.port}\n")
-        except Exception:
-            print(f"\n[Web] Server is running at: http://localhost:{self.port}\n")
+        access.start(self.controller.project_root, self.controller.config.html_webpage_enabled)
+        print(f"[Web] Local access http://127.0.0.1:{self.port}")
 
         packs_path = Path(self.controller.project_root) / "packs"
         app.mount("/packs", PackAssetFiles(directory=str(packs_path)), name="packs")
         
-        temp_path = Path(self.controller.project_root) / "TEMP"
-        temp_path.mkdir(parents=True, exist_ok=True)
-        app.mount("/temp", StaticFiles(directory=str(temp_path)), name="temp")
-
         if self.controller.config.html_webpage_enabled:
             app.mount("/static", StaticFiles(directory=str(static_path), html=True), name="static")
 
-        config = uvicorn.Config(app, host=self.host, port=self.port, log_level="error", log_config=None)
+        config = uvicorn.Config(app, host=self.host, port=self.port, log_level="error", log_config=None, proxy_headers=False, ws_max_size=65536)
         self.server = uvicorn.Server(config)
         if not self.stop_event.is_set():
             self.server.run()
@@ -507,11 +502,13 @@ class ExternalWSServerThread(threading.Thread):
         super().__init__()
         self.controller = controller
         self.loop = loop
-        self.host = host
+        self.host = "127.0.0.1"  # Never inherit public bindings from older config files.
         self.port = port
         self.daemon = True
         self._sockets = {} 
         self._pending = {}
+        self._key = None
+        self._connections = Window(60)
 
     def _format_ws_log(self, message: str) -> str:
         if not isinstance(message, str):
@@ -523,9 +520,16 @@ class ExternalWSServerThread(threading.Thread):
         return f"{head} ... ({len(message)} chars) ... {tail}"
 
     async def _handle_connection(self, websocket):
+        if (not bearer(websocket.request.headers, self._key) or not self._connections.take()):
+            await websocket.close(code=1008)
+            return
         role = None
+        rate = Window(60)
         try:
             async for message in websocket:
+                if not rate.take():
+                    await websocket.close(code=1008)
+                    return
                 try:
                     print(f"[ExternalWS] Message received: {loggable(self._format_ws_log(message))}")
                     data = json.loads(message)
@@ -649,7 +653,7 @@ class ExternalWSServerThread(threading.Thread):
                             }))
                         except Exception as e:
                             print(f"[ExternalWS] llm_request failed: {e}")
-                            await websocket.send(json.dumps({"type": "llm_response", "id": req_id, "status": "error", "message": str(e)}))
+                            await websocket.send(json.dumps({"type": "llm_response", "id": req_id, "status": "error", "message": "Request failed"}))
                         continue
 
                     if msg_type == "task_finished":
@@ -694,7 +698,9 @@ class ExternalWSServerThread(threading.Thread):
 
     async def _start_server(self):
         print(f"[ExternalWS] Listening on ws://{self.host}:{self.port}")
-        async with websockets.serve(self._handle_connection, self.host, self.port):
+        self._key = local_key(self.controller.project_root, "external", create=True)
+        async with websockets.serve(self._handle_connection, self.host, self.port,
+                                    origins=[None], max_size=65536):
             await asyncio.Future() 
 
     def run(self):
