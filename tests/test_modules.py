@@ -100,7 +100,7 @@ class ModulesTest(unittest.TestCase):
                            "memory_remember", "{{SETSUNA_EXPRESSION_RULES}}", "first_message.local"):
                 self.assertNotIn(marker, public)
             from setup_presets import launcher_names
-            self.assertTrue({"一键配置.cmd", "setup_presets.py", "python_env.cmd", "python_env.py", *launcher_names()}.issubset(names))
+            self.assertTrue({"一键配置.cmd", "setup_presets.py", "python_env.cmd", "bootstrap_python.ps1", "python_env.py", *launcher_names()}.issubset(names))
             self.assertFalse(any(n.endswith(".local.txt") for n in names))
             self.assertEqual(json.loads(z.read("packs/setsuna/logic/thinking.json")),
                              [{"text": "正在整理发声的思绪"}])

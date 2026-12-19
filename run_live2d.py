@@ -24,7 +24,7 @@ def borrowed_packages(root, prefix=sys.prefix, version=sys.version_info[:2]):
     """
     venv_dir = Path(root) / "venv"
     packages = venv_dir / "Lib" / "site-packages"
-    independent = [Path(root) / name for name in ("venv", ".venv", ".setsuna-venv", "runtime")]
+    independent = [Path(root) / name for name in ("venv", ".venv", ".setsuna-venv", ".setsuna-python", "runtime")]
     if not packages.is_dir() or any(Path(prefix).resolve() == p.resolve() for p in independent):
         return None, None
     found = venv_version(venv_dir)

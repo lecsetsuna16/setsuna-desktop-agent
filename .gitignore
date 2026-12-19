@@ -122,6 +122,8 @@ packs/*/auto_keywords.json
 # =========================
 ffmpeg/
 runtime/
+/.setsuna-python/
+/.python-stage-*/
 *.zip
 !extras/*.zip
 *.tar.bz2

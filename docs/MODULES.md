@@ -1,12 +1,16 @@
-# 雪菜桌宠 · v110.20261219.3 按需安装
+# 雪菜桌宠 · v110.20261219.4 按需安装
 
-[下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.3) · [旧版升级](#从旧版升级) · [人格卡](#人格卡和功能规则)
+[下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.4) · [旧版升级](#从旧版升级) · [人格卡](#人格卡和功能规则)
 
-Windows 10/11，常规版 CPython 3.10–3.14（x64，推荐 3.12）。解压 setsuna-core.zip 到可写的新文件夹，运行 install.cmd，然后双击 run.bat。未配置 API 时可显示和拖动。右键 Settings → LLM 设置模型与密钥。若使用本地兼容端点，编辑 config.cfg 中的 llm_mode 和 Model_Local。
+Windows 10/11 x64，无需提前安装 Python。解压 setsuna-core.zip 到可写的新文件夹，运行 install.cmd，然后双击 run.bat。未配置 API 时可显示和拖动。右键 Settings → LLM 设置模型与密钥。若使用本地兼容端点，编辑 config.cfg 中的 llm_mode 和 Model_Local。
 
 ## Python 环境诊断
 
-- 新安装推荐 [Python 3.12 x64](https://www.python.org/downloads/windows/)。支持常规稳定版 CPython 3.10、3.11、3.12、3.13 和 3.14。请避开 32 位、ARM64、预览版和自由线程版。桌宠会查找本机已安装的 Python。GPT-SoVITS 和 RVC 各自使用独立环境。
+**第一次使用**　联网后双击 `一键配置.cmd`，看到菜单后输入 `01` 并回车。只想安装基础版也可直接双击 `功能包配置\01 安装基础依赖.cmd`。
+
+- 如果电脑上没有合适的 Python，安装器会在显示菜单前自动下载 [Astral 的独立版 CPython 3.12.16](https://github.com/astral-sh/python-build-standalone/releases/tag/20261215)（约 21.4 MiB，另需下载基础依赖）。通过 SHA-256 和启动检查后放到桌宠目录下的 `.setsuna-python`。它不修改系统 Python、PATH、注册表或文件关联。以后启动、加装功能包会复用它。若在菜单中取消，已准备好的 Python 会保留。
+- 下载受阻时，可手动下载[同版本压缩包](https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz)，保留文件名 `cpython-3.12.16+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz`，放进 `downloads`，再运行配置脚本。校验失败会停止，原包保留。请检查 Windows 自带的 curl.exe、tar.exe 是否可用。也可手动安装 [Python 3.12 x64](https://www.python.org/downloads/windows/) 后重试。安装依赖仍需联网。
+- `run.bat`、`--check-python`、`--list`、`--offline` 不会自动下载 Python。手动安装支持常规稳定版 CPython 3.10、3.11、3.12、3.13 和 3.14。请避开 32 位、ARM64、预览版和自由线程版。桌宠会查找本机已安装的 Python。GPT-SoVITS 和 RVC 各自使用独立环境。
 - 在基础包文件夹的地址栏输入 `cmd` 回车，再运行 `install.cmd --check-python`。它会列出本机候选、当前启动环境和关键组件加载结果，不安装依赖。首次运行出现“尚未就绪”属正常，执行 `install.cmd` 后再检查。退出码 0 表示检查通过。
 - 安装和启动优先复用本目录中依赖齐全的环境，优先选带 pip 的版本。新建环境时依次优先 3.12、3.11、3.13、3.10、3.14。要指定新建环境用的 Python，请在同一命令提示符中运行下方两行，替换为你自己的完整路径。路径不可用时会尝试其他版本。
 
@@ -20,7 +24,7 @@ install.cmd
 
 ## 一键配置
 
-请在解压后的基础目录使用。双击 **一键配置.cmd**，输入编号回车，或直接打开 **功能包配置** 文件夹双击对应脚本。首次需要可用的 Python 和网络连接来准备依赖。配置前先退出桌宠和托盘进程。完成后双击 run.bat。
+请在解压后的基础目录使用。双击 **一键配置.cmd**，输入编号回车，或直接打开 **功能包配置** 文件夹双击对应脚本。首次需要网络连接来准备环境和依赖。配置前先退出桌宠和托盘进程。完成后双击 run.bat。
 
 | 编号 | 作用 |
 | --- | --- |

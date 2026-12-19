@@ -1,6 +1,6 @@
 # 下载后安装指南
 
-> 本文仅适用于旧整合包。新版 setsuna-core.zip 请按[按需安装指南](MODULES.md)运行 `install.cmd`，推荐常规版 Python 3.12 x64。源码中的旧版菜单需显式运行 `.\setup.ps1 -Legacy`。
+> 本文仅适用于旧整合包。新版 setsuna-core.zip 请按[按需安装指南](MODULES.md)运行 `install.cmd`，无合适 Python 时会自动下载桌宠专用的 3.12 x64。源码中的旧版菜单需显式运行 `.\setup.ps1 -Legacy`。
 
 > 适用于从网盘下载 `Setsuna_Desktop_Pet_*.zip` 的用户。
 

@@ -1,6 +1,7 @@
 """Interpreter selection must not destroy user environments or mix binary wheels."""
 from pathlib import Path
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -90,6 +91,45 @@ class PythonSelectionTests(unittest.TestCase):
                 env, 'check_imports', return_value='DLL load failed'):
             self.assertEqual(env.select(self.root, "check"), env.NO_ENV)
 
+    def test_only_install_can_request_download(self):
+        with patch.object(env, "choose_base", return_value=None), patch.object(
+                env.shutil, "which", return_value=None):
+            self.assertEqual(env.select(self.root, "install"), env.NEED_PORTABLE)
+            for mode in ("check", "run"):
+                self.assertEqual(env.select(self.root, mode), env.NO_ENV)
+        self.assertFalse(list(self.root.iterdir()))
+
+    def test_portable_reuse_after_pip_interruption(self):
+        portable = self.local(15).parent
+        with patch.object(env, "choose_base", side_effect=AssertionError), patch.object(
+                env, "probe", return_value=candidate(prefix=portable, missing=["PySide6"])):
+            self.assertEqual(env.select(self.root, "install"), 15)
+            self.assertEqual(env.select(self.root, "run"), env.NO_ENV)
+        with patch.object(env, "probe", return_value=candidate(prefix=portable)):
+            self.assertEqual(env.select(self.root, "run"), 15)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows installer")
+    def test_no_python_rejects_corrupt_cached_tar_and_skips_offline_download(self):
+        for name in ("install.cmd", "python_env.cmd", "bootstrap_python.ps1", "python_env.py"):
+            shutil.copyfile(Path(env.__file__).with_name(name), self.root / name)
+        script = (self.root / "bootstrap_python.ps1").read_text(encoding="utf-8-sig")
+        archive = script.split("$archive = '")[1].split("'")[0]
+        path = self.root / "downloads" / archive
+        path.parent.mkdir()
+        path.write_bytes(b"broken")
+        blank = str(self.root / "missing")
+        system = Path(os.environ["SystemRoot"]) / "System32"
+        isolated = dict(os.environ, PATH=str(system), LOCALAPPDATA=blank, APPDATA=blank,
+                        SETSUNA_PYTHON="", SETSUNA_NO_PAUSE="1", UV_PYTHON_INSTALL_DIR=blank)
+        for args in (["--check-python"], ["--list"], ["--preset", "base", "--offline"], []):
+            result = subprocess.run([str(system / "cmd.exe"), "/d", "/c", "install.cmd", *args],
+                                    cwd=self.root, env=isolated, capture_output=True, timeout=25)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(b"SHA-256" in result.stdout, not args)
+            self.assertEqual(path.read_bytes(), b"broken")
+            self.assertFalse((self.root / ".setsuna-python").exists())
+            self.assertFalse(list(self.root.glob(".python-stage-*")))
+
     def test_diagnostics_never_install(self):
         with patch.object(env, 'choose_base', return_value=Path("python.exe")), patch.object(
                 subprocess, 'call') as call:
@@ -100,7 +140,7 @@ class PythonSelectionTests(unittest.TestCase):
     def test_self_contained_live2d_environment_never_borrows_site_packages(self):
         (self.root / 'venv/Lib/site-packages').mkdir(parents=True)
         (self.root / 'venv/pyvenv.cfg').write_text('version = 3.12.0\n')
-        for folder in ('runtime', '.venv', '.setsuna-venv'):
+        for folder in ('runtime', '.venv', '.setsuna-venv', '.setsuna-python'):
             self.assertEqual(run_live2d.borrowed_packages(self.root, self.root/folder, (3,12)), (None,None))
 
     def test_legacy_overlay_compatibility(self):

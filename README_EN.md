@@ -1,8 +1,10 @@
 # Setsuna Desktop Pet · v110
 
-[中文](README.md) · [Windows base package](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.3/setsuna-core.zip) · [Release files and SHA-256 checksums](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.3)
+[中文](README.md) · [Windows base package](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.4/setsuna-core.zip) · [Release files and SHA-256 checksums](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.4)
 
-On Windows 10 or 11 with standard x64 CPython 3.10–3.14 (3.12 recommended), extract the base package to a writable directory. Run `install.cmd`, then `run.bat`. Right-click the pet to configure a model. Keep credentials in the local config.cfg and personal instructions in packs/setsuna/prompts/SOUL.local.txt.
+On Windows 10 or 11 x64, extract the base package to a writable directory. Run `install.cmd`, then `run.bat`. Right-click the pet to configure a model. Keep credentials in the local config.cfg and personal instructions in packs/setsuna/prompts/SOUL.local.txt.
+
+No Python installation is required beforehand. The first online setup reuses an existing environment or creates one from standard x64 CPython 3.10–3.14. If none is available, setup downloads [Astral’s standalone CPython 3.12.16](https://github.com/astral-sh/python-build-standalone/releases/tag/20261215) (21.4 MiB plus dependencies), checks SHA-256 and keeps it in `.setsuna-python` inside the pet folder. This leaves system Python, PATH and file associations unchanged. Setup requires Windows curl.exe and tar.exe. If interrupted, rerun the installer. Offline mode and normal startup never fetch Python.
 
 Run `install.cmd --check-python` from Command Prompt to inspect the selected interpreter and load key components without installing anything. A nonzero exit means setup or repair is needed. Existing working environments are reused. For a fresh install with several Python versions, the installer prefers 3.12. To choose a specific interpreter for creation, run `set "SETSUNA_PYTHON=C:\Python312\python.exe"` with the actual path, then `install.cmd` in the same window. An unusable `venv` is preserved while a new `.setsuna-venv` is created if available. Recreate the desktop shortcut with `install.cmd --shortcut` after switching environments. GPT-SoVITS and RVC use separate runtimes.
 

@@ -52,7 +52,7 @@ def sprites(index):
 
 def core():
     from setup_presets import launcher_names
-    yield from ("一键配置.cmd", "setup_presets.py", "python_env.py", "python_env.cmd", *launcher_names())
+    yield from ("一键配置.cmd", "setup_presets.py", "python_env.py", "python_env.cmd", "bootstrap_python.ps1", *launcher_names())
     yield from ("main.py", "icon.ico", "run.bat", "install.cmd", "modules_setup.py", "requirements.txt",
                 "config.example.cfg", "LICENSE", "docs/MODULES.md", "docs/RVC.md", "docs/LEGAL.md")
     for folder in ("", "/backend", "/config", "/physics", "/ui", "/ui/luna"):

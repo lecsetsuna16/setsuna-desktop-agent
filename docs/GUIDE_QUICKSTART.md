@@ -1,6 +1,6 @@
 # Setsuna Desktop Pet — 新手使用指南
 
-> 本文仅适用于旧整合包。新版 setsuna-core.zip 请按[按需安装指南](MODULES.md)运行 `install.cmd`，推荐常规版 Python 3.12 x64。源码中的旧版菜单需显式运行 `.\setup.ps1 -Legacy`。
+> 本文仅适用于旧整合包。新版 setsuna-core.zip 请按[按需安装指南](MODULES.md)运行 `install.cmd`，无合适 Python 时会自动下载桌宠专用的 3.12 x64。源码中的旧版菜单需显式运行 `.\setup.ps1 -Legacy`。
 
 > 从解压到第一次对话，全流程说明。  
 > 面向对象：能解压文件、会编辑文本、大概知道 API Key 是什么的用户。

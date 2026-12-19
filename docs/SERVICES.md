@@ -1,6 +1,6 @@
 # v110 后台服务与架构变更
 
-2026-12-19 · [安装与开关](MODULES.md) · [下载和校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.3)
+2026-12-19 · [安装与开关](MODULES.md) · [下载和校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.4)
 
 ## 人格与工具
 

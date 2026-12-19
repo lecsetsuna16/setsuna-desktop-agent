@@ -17,8 +17,10 @@ SLOTS = {
     11: "venv/Scripts/python.exe",
     12: ".setsuna-venv/Scripts/python.exe",
     13: ".venv/Scripts/python.exe",
+    15: ".setsuna-python/python.exe",
 }
 NO_ENV = 20
+NEED_PORTABLE = 21
 FLAGS = ("-I", "-B", "-X", "utf8")
 # Validate the interpreter itself, not the environment directory name.
 PROBE = """import sys, sysconfig, json, importlib.util
@@ -205,7 +207,7 @@ def select(root, mode):
             return ready[0]
         # Do not install into a different interpreter than the one used to launch.
         target = root / SLOTS[ready[0]]
-        if ready[0] != 10 and (target.parent.parent / "pyvenv.cfg").is_file():
+        if ready[0] not in (10, 15) and (target.parent.parent / "pyvenv.cfg").is_file():
             if subprocess.call([str(target), *FLAGS, "-m", "ensurepip"]) == 0:
                 return ready[0]
         print("已找到可启动的环境，但它没有 pip。请先补齐 pip 后再安装扩展。", file=sys.stderr)
@@ -224,8 +226,8 @@ def select(root, mode):
         return installable[0]
     base = choose_base()
     if not base:
-        print("找不到可用的 64 位 Python 3.10–3.14。请安装常规版 Python 3.12 x64 后重试。", file=sys.stderr)
-        return NO_ENV
+        print("未找到可用于新建环境的常规版 Python 3.10–3.14 x64。", file=sys.stderr)
+        return NEED_PORTABLE
     # Never delete, upgrade in place or clear a broken or unrelated environment.
     for slot in (11, 12):
         exe = root / SLOTS[slot]

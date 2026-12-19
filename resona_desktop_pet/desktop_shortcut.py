@@ -20,7 +20,8 @@ def create_shortcut(root, desktop=None):
     script = root / "main.py"
     if not python or not script.is_file():
         raise FileNotFoundError("请先在桌宠目录运行 install.cmd，完成安装后再创建快捷方式。")
-    args = subprocess.list2cmdline(["-B", "-X", "utf8", str(script), "--control-panel"])
+    flags = ["-s"] if python.parent == root / ".setsuna-python" else []
+    args = subprocess.list2cmdline([*flags, "-B", "-X", "utf8", str(script), "--control-panel"])
     # Never overwrite another installation's or an unrelated user's shortcut.
     number = 1
     while True:

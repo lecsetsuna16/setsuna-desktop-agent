@@ -1,5 +1,6 @@
 """Install only ZIPs matching the catalog bundled with the base download."""
 import argparse
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -250,10 +251,17 @@ def main(argv=None):
     if not args.offline:
         req = [ROOT / "requirements.txt"]
         req.extend(ROOT / f"addons/{key}.txt" for key in catalog if (ROOT / f"addons/{key}.txt").is_file())
+        portable = Path(sys.prefix).resolve() == (ROOT / ".setsuna-python").resolve()
+        options = {}
+        if portable:
+            # Ignore user pip.ini, --user, --target, and prefix overrides.
+            options["env"] = {k: v for k, v in os.environ.items() if not k.upper().startswith("PIP_")}
+            options["env"]["PIP_CONFIG_FILE"] = os.devnull
         try:
-            subprocess.run([sys.executable, "-m", "pip", "install", "--prefer-binary",
+            subprocess.run([sys.executable, "-I", "-m", "pip", "install", "--prefer-binary",
+                            *(["--no-cache-dir", "--disable-pip-version-check", "--no-warn-script-location"] if portable else []),
                             *(arg for f in req for arg in ("-r", str(f))),
-                            *compatibility_packages(ROOT)], check=True)
+                            *compatibility_packages(ROOT)], check=True, **options)
         except (OSError, subprocess.CalledProcessError, KeyboardInterrupt):
             # Leave existing add-ons intact. A plain retry must still discover the new ZIPs.
             for path in created:
