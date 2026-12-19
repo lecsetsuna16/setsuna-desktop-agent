@@ -1,6 +1,6 @@
-# 雪菜桌宠 · v110.20261219.6 按需安装
+# 雪菜桌宠 · v110.20261219.7 按需安装
 
-[下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.6) · [旧版升级](#从旧版升级) · [人格卡](#人格卡和功能规则)
+[下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.7) · [旧版升级](#从旧版升级) · [人格卡](#人格卡和功能规则)
 
 Windows 10/11 x64，无需提前安装 Python。解压 setsuna-core.zip 到可写的新文件夹，运行 install.cmd，然后双击 run.bat。未配置 API 时可显示和拖动。右键 Settings → LLM 设置模型与密钥。若使用本地兼容端点，编辑 config.cfg 中的 llm_mode 和 Model_Local。
 
@@ -95,8 +95,8 @@ tools 和 web 来自 v110.20261219.5，其他八个功能包来自 v110.20261219
 ## 全身动作更新
 
 - 新安装使用 02 或 13 时，安装器先校验模型包，解压后对已知版本的全身渲染脚本应用更新。原来的全身 ZIP 可以复用，修改过的渲染器会保留。
-- 已装 v110.20261219.5 安全版的用户可退出整个桌宠，将[小更新包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.6/setsuna-v110-update.zip)解压到 run.bat 旁，双击 update-v110.cmd。出现 Updated v110 或 v110 already updated 后再启动。这个小包只改全身渲染器，不包含旧版安全修复。更早版本请在新文件夹安装最新基础包。
-- 正常讲话不自动循环合手。全身持续待机时每四轮保留一次原手势，间隔约 64 秒。说话或显式动作会打断待机手势。双手自然交叠的基础站姿仍保留。可右键打开 Live2D 功能测试，手动验证 hands_clasp、hands_fold 和 hands_pray。
+- 已装 v110.20261219.5 或 v110.20261219.6 的用户可退出整个桌宠，将[小更新包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-v110-update.zip)解压到 run.bat 旁，双击 update-v110.cmd。出现 Updated v110 或 v110 already updated 后再启动。这个小包只改全身渲染器，不包含旧版安全修复。更早版本请在新文件夹安装最新基础包。
+- 每条语音回复最多自动合手一次，是否触发取决于表情、语音强度和冷却状态。断句不会重新抽取。触发后冷却 45 秒，并跳过下一条回复。结束对话后最多再有一次待机机会，久放不会反复做。主动指定的手势优先。双手自然交叠的基础站姿仍保留。可右键打开 Live2D 功能测试，手动验证 hands_clasp、hands_fold 和 hands_pray。
 - 可见时仍默认 30 帧，隐藏时 5 帧。提高可见帧率会增加 GPU 负担。有需要可在退出后把 config.cfg 的 [Live2D] 下 fps 设为 60，再启动对比。
 
 ## 表情和动作

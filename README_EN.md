@@ -1,6 +1,6 @@
 # Setsuna Desktop Pet · v110
 
-[中文](README.md) · [Windows base package](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.6/setsuna-core.zip) · [Release files and SHA-256 checksums](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.6)
+[中文](README.md) · [Windows base package](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-core.zip) · [Release files and SHA-256 checksums](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.7)
 
 On Windows 10 or 11 x64, extract the base package to a writable directory. Run `install.cmd`, then `run.bat`. Right-click the pet to configure a model. Keep credentials in the local config.cfg and personal instructions in packs/setsuna/prompts/SOUL.local.txt.
 
@@ -12,9 +12,9 @@ The base includes static artwork, text chat and a [public Setsuna roleplay card]
 
 ## Full-body gesture update
 
-Setup automatically updates the stock v110 renderer without downloading the model again. Speech no longer triggers a repeating clasp. The original gesture is still available on request. Continuous idle playback now allows it once every four loops. The chibi renderer is unchanged.
+Setup automatically updates the stock v110 renderer without downloading the model again. Speech no longer triggers a repeating clasp. The original gesture is still available on request. Each spoken reply has at most one opportunity for a spontaneous clasp, depending on expression and voice activity. A 45-second cooldown and a one-reply gap prevent automatic repetition. After a reply the pet may make one idle gesture, without a recurring timer. The chibi renderer is unchanged.
 
-Already on the security release with the full-body model installed? Exit the pet, extract the [small update](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.6/setsuna-v110-update.zip) beside run.bat and run update-v110.cmd. Restart the pet. Custom renderers are left untouched.
+Already on .5 or .6 with the full-body model installed? Exit the pet, extract the [small update](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-v110-update.zip) beside run.bat and run update-v110.cmd. Restart the pet. Custom renderers are left untouched.
 
 ## Repairing add-ons
 

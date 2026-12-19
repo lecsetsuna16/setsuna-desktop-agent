@@ -1,6 +1,6 @@
 # 雪菜桌宠 · v110
 
-[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.6/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.6) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
+[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.7) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
 
 Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态外观、语音、听写、感知与工具都可以独立安装。后台服务默认按需启动，空闲五分钟后释放。
 
@@ -24,9 +24,9 @@ Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态
 
 ## 全身 v110 动作更新
 
-新版安装器自动更新官方全身渲染脚本，可复用已有模型 ZIP。日常说话时保留口型、视线和头部动作，取消固定的合手循环，纯待机偶尔交叠双手。手动点选和明确要求的手势仍可用。Q 版不变。
+新版安装器自动更新官方全身渲染脚本，可复用已有模型 ZIP。日常说话时保留口型、视线和头部动作，根据表情和语音强弱偶尔合手，每轮最多一次。一直待机不会循环触发。手动点选和明确要求的手势仍可用。Q 版不变。
 
-已经安装安全版和全身模型？先完全退出桌宠，把[小更新包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.6/setsuna-v110-update.zip)解压到 run.bat 旁，双击 update-v110.cmd 后重启。无需重装语音和模型。[详细说明](docs/MODULES.md#全身动作更新)
+已经安装 .5 安全版或 .6 版以及全身模型？先完全退出桌宠，把[小更新包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-v110-update.zip)解压到 run.bat 旁，双击 update-v110.cmd 后重启。无需重装语音和模型。[详细说明](docs/MODULES.md#全身动作更新)
 
 ## 权限变化
 
@@ -34,7 +34,7 @@ Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态
 
 ## 第一次运行
 
-1. 准备 Windows 10/11 x64 和网络连接，无需预装 Python。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.6/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
+1. 准备 Windows 10/11 x64 和网络连接，无需预装 Python。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
 2. 双击 `一键配置.cmd`，首次运行会检查环境。没有可用 Python 时，会自动下载独立版 3.12 到桌宠目录。看到菜单后输入 `01` 回车，等安装完成再双击 `run.bat`。未设置模型时可以先查看和拖动桌宠。
 3. 右键打开中控面板，选择模型，填写自己的服务配置。运行 `install.cmd --shortcut` 可创建桌面快捷方式。
 
