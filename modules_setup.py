@@ -17,6 +17,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import setup_presets as presets
+import v110_update
 FORMS = ("fullbody_v110", "chibi")
 RP = ("voice", "stt", "behavior", "tools")
 
@@ -72,6 +73,10 @@ def unpack(root, paths, *, engine=False):
                         raise ValueError(f"包内容冲突：{rel}")
                     continue
                 if target.exists():
+                    if rel.as_posix() == v110_update.RENDERER:
+                        with archive.open(member) as original:
+                            if v110_update.is_updated_copy(target, original):
+                                continue
                     with archive.open(member) as source, target.open("rb") as existing:
                         while True:
                             data = source.read(1024 * 1024)
@@ -254,6 +259,9 @@ def main(argv=None):
         check(path, info)
         paths.append(path)
     created = unpack(ROOT, paths)
+    if "fullbody_v110" in names or (ROOT / "addons/fullbody_v110.txt").is_file():
+        if v110_update.upgrade(ROOT, optional=True):
+            print("全身 v110 已更新。说话时不再循环合手。")
     if not args.offline:
         req = [ROOT / "requirements.txt"]
         req.extend(ROOT / f"addons/{key}.txt" for key in catalog if (ROOT / f"addons/{key}.txt").is_file())

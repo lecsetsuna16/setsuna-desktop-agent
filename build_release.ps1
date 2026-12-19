@@ -166,7 +166,7 @@ try {
     $rootFiles = @(
         "main.py", "run.bat", "setup.ps1", "setup_demo.ps1",
         "start_qq_bridge.bat", "tools_launcher.bat", "qq_bridge.py",
-        "requirements.txt", "install.cmd", "modules_setup.py", "setup_presets.py", "python_env.py", "python_env.cmd", "bootstrap_python.ps1", "config.example.cfg",
+        "requirements.txt", "install.cmd", "modules_setup.py", "setup_presets.py", "v110_update.py", "python_env.py", "python_env.cmd", "bootstrap_python.ps1", "config.example.cfg",
         "README.md", "README_EN.md", "LICENSE", ".gitignore",
         "if_you_really_dont_know_what_is_python.ps1"
     )

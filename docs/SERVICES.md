@@ -1,6 +1,10 @@
 # v110 后台服务与架构变更
 
-2026-12-19 · [安装与开关](MODULES.md) · [下载和校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.5)
+2026-12-19 · [安装与开关](MODULES.md) · [下载和校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.6)
+
+## 全身渲染节奏
+
+全身 v110 不再将讲话时长映射为循环合手。待机保留原动作曲线，每四个周期开放一次，需连续安静至少一个周期。渲染限帧延续上次绘制截止时间，避免高刷新率显示器上每帧都丢弃不足一帧的余量。窗口长时间停顿后跳过错过的绘制时隙，动画时间仍由原物理步进器管理。
 
 ## 人格与工具
 

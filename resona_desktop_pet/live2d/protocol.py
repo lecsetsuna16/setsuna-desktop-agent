@@ -58,6 +58,7 @@ def expression_instructions(expressions, perform=None):
     if perform:
         motions = perform["parameters"]["properties"]["motion"]["enum"]
         lines.append("可按语境调用一次 setsuna_perform，动作仅限 " + "、".join(motions) + "。"
+                     "普通对话不必每句配动作，避免连续重复同一手势。合手、祈祷留给明确请求或确有需要的场景。"
                      "最终 emotion 与所选表情一致。"
                      "queued_for_playback 表示已安排随回复播放，勿重复调用。")
     else:
