@@ -33,7 +33,7 @@
 ## 5. MCP 管理器 (`mcp_manager.py`)
 负责 Model Context Protocol 的服务管理与工具调度。
 - **自动发现**：启动时自动扫描 `mcpserver/` 目录下的 `.mcp.json/py/js` 文件，加载并启动对应的 MCP Server。
-- **工具注入**：将发现的所有工具（Tools）转换为 LLM 可理解的 Schema，并注入到 System Prompt 中。
+- **工具注入**：按本轮实际可用的公开工具生成技术说明，并向桌面模型提供同一份工具定义。其他聊天入口不提供桌面工具。
 - **安全沙箱**：通过 `stdio` 管道与子进程通信，隔离工具执行环境（虽然工具本身可能具有高权限，需注意 `command_proxy` 等工具的风险）。
 - **内置工具**：
   - `filesystem_tools`：文件读写、搜索、编辑。

@@ -4,7 +4,7 @@
 
 ## 1. 先装桌宠扩展
 
-退出桌宠。将 [cover](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-cover.zip) 和 [全身 v110](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-fullbody_v110.zip) 或 [Q 版](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-chibi.zip) 的 ZIP 放到基础目录的 downloads 文件夹。在 run.bat 所在目录打开命令提示符，二选一。
+退出桌宠。将 [cover](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-cover.zip) 和 [全身 v110](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-fullbody_v110.zip) 或 [Q 版](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-chibi.zip) 的 ZIP 放到基础目录的 downloads 文件夹。在 run.bat 所在目录打开命令提示符，二选一。
 
 ~~~bat
 install.cmd fullbody_v110 cover

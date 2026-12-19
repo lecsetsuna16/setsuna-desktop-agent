@@ -47,7 +47,9 @@ class SystemLayerTests(unittest.TestCase):
         backend.config = SimpleNamespace(pack_manager=SimpleNamespace(packs_dir=packs, active_pack_id="demo"),
                                          get_prompt=lambda pack_id=None: "BASE PROMPT")
         backend.history = ConversationHistory()
-        backend._mcp_manager = SimpleNamespace(enabled=True)
+        from resona_desktop_pet.backend.memory_store import tool_definitions
+        backend._mcp_manager = SimpleNamespace(enabled=True,
+                                                get_tools=lambda **kw: tool_definitions())
 
         stable, volatile = backend._build_system_layers(pack_id="demo", source="desktop")
         self.assertTrue(stable.endswith(MEMORY_RULES))

@@ -214,6 +214,10 @@ class PermissionTests(StoreCase):
                 tools._check_writable(ROOT / "packs" / "demo" / folder / "MEMORY.txt")
             with self.assertRaises(ValueError):
                 tools._check_readable(ROOT / "packs" / "demo" / folder / "USER.txt")
+        for item in ("SOUL.local.txt", "FIRST_MESSAGE.LOCAL.TXT", "backups/old-role.txt"):
+            for check in (tools._check_writable, tools._check_readable):
+                with self.assertRaises(ValueError):
+                    check(ROOT / item)
         tools._check_writable(ROOT / "packs" / "demo" / "notes.txt")
 
     def test_web_clients_cannot_claim_desktop(self):
@@ -263,7 +267,9 @@ class PromptRulesTests(unittest.TestCase):
         backend.config = SimpleNamespace(pack_manager=SimpleNamespace(packs_dir=packs, active_pack_id="demo"),
                                          get_prompt=lambda pack_id=None: "BASE PROMPT")
         backend.history = ConversationHistory()
-        backend._mcp_manager = SimpleNamespace(enabled=mcp_enabled)
+        from resona_desktop_pet.backend.memory_store import tool_definitions
+        backend._mcp_manager = SimpleNamespace(enabled=mcp_enabled,
+                                                get_tools=lambda **kw: tool_definitions())
         return backend._build_system_prompt(pack_id="demo", source=source)
 
     def test_desktop_gets_write_rules_whatever_the_card(self):

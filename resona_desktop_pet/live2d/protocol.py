@@ -58,7 +58,7 @@ def expression_instructions(expressions, perform=None):
     if perform:
         motions = perform["parameters"]["properties"]["motion"]["enum"]
         lines.append("可按语境调用一次 setsuna_perform，动作仅限 " + "、".join(motions) + "。"
-                     "例如赞同可用 smile 配 nod。最终 emotion 与所选表情一致。"
+                     "最终 emotion 与所选表情一致。"
                      "queued_for_playback 表示已安排随回复播放，勿重复调用。")
     else:
         lines.append("本轮无需调用身体动作工具，直接回复。")
@@ -141,31 +141,25 @@ def tool_definitions(motions=MOTIONS, sing_commands=SING_COMMANDS, expressions=E
         face_hint += "laugh 表示张嘴大笑。"
     elif "smile_closed" in expressions:
         face_hint += "开心大笑时请选 smile_closed（闭眼笑）。"
-    portrait = ("立绘可用 worry+comfort 安慰、smile+share_joy 同喜。手部待机与侧看自动发生。"
-                "雪菜自己明显担忧时可用 worry+none、强度 0.78 以上，让她在安静下来后自行搓手；点名试演可选 worry_rub。"
-                "worry_rub 按模型原生时长播完。") if "worry_rub" in motions else ""
-    if "tiptoe_wave" in motions and "hug" in motions:
-        portrait += "全身版欢迎回来可用 smile+tiptoe_wave，听到好消息可用 smile+happy_hop。"
-    elif "tiptoe_wave" in motions:
-        portrait += "Q版欢迎回来用 smile+tiptoe_wave（踮脚招两下），被夸用 shy+shy_peek（捧脸偷看），听到好消息用 smile+happy_hop（雀跃小跳）。三段按原生节奏播放。"
-    if "cheek_cup" in motions:
-        portrait += "Q版可用 cheek_cup 双手捧脸。三种合手动作共用胸前合手姿势。"
-    if "hug" in motions:
-        portrait += "用户主动要抱抱时可用 hug。表情按本轮回复选择，例如开心用 smile，心疼用 worry，害羞用 shy。拥抱按模型原生时长播完。"
-    if "light_wave" in motions:
-        portrait += "全身版支持抬脚招手 light_wave、回眸 turn 和微风 breeze。三种挥手会随机选一只手，整段不换手。"
-    if "solo_line" in sing_commands and "thanks" not in sing_commands:
-        sing_description = ("雪菜的原生持麦动作。start 举麦，约 2.4秒进入循环。stop 放下麦克风。"
-                            "solo_line 为约 8 秒的单手持麦动作。动作不包含歌曲音频，不叠加其他动作。"
-                            "仅在用户要求持麦表演时使用，手动测试默认 16 秒。")
-    elif "solo_line" in sing_commands:
-        sing_description = "播放雪菜原生唱歌动作。start：完整唱歌姿势（拿起麦克风约2.4秒、持麦循环、放下约2.6秒）；stop：停止并放下麦克风；solo_line：单手持麦独唱一句，约8秒后自动结束；thanks：持麦致意，约9秒，拿起麦克风鞠躬道谢后放下。仅用户明确要唱歌姿势/动作或手动测试时start；想听歌/让你唱歌应使用setsuna_local_music选歌播放，会自动联动唱歌动作，整首歌自然播完且没有下一首时自动谢幕，不必再调用thanks。对方想听你随口唱一句时可用solo_line，唱完被夸、被鼓掌或要向大家道谢时可用thanks。这些都只是动作，自带节奏口型但不提供歌曲音频，不声称已播放歌曲。聊天中先排队，语音实际开始才执行；start到本轮回复/语音结束再退场，最多300秒；solo_line和thanks按原生时长播完。手动测试循环默认16秒。正在唱歌或致意时重复调用和其他perform会被拒绝，不排队。本轮调用后直接输出最终JSON，不再perform；stop返回stopping表示退场尚未完成。"
-    else:
-        sing_description = "播放雪菜原生唱歌动作（拿起麦克风约0.6秒、持麦循环、放下约0.6秒）。仅用户明确要唱歌姿势/动作或手动测试时start；想听歌/让你唱歌应使用setsuna_local_music选歌播放，自动联动此动作。停止动作时stop。仅动作，自带节奏口型但不提供歌曲音频，不声称已播放歌曲。聊天中start先排队，语音实际开始才执行，到本轮回复/语音结束再退场，最多300秒；手动测试循环默认16秒；正在唱歌时重复start和其他perform会被拒绝，不排队。本轮调用start或stop后直接输出最终JSON，不再perform；stop返回stopping表示退场尚未完成。"
+    labels = {
+        "nod": "点头", "shake": "摇头", "blink": "眨眼", "tilt": "歪头", "look_away": "别过脸",
+        "wink": "眨单眼", "sigh": "叹气", "hands_fold": "双手交叠", "hands_clasp": "双手合在胸前",
+        "hands_pray": "祈祷", "wave": "挥手", "cheek_cup": "捧脸", "hug": "应请求拥抱",
+        "comfort": "安慰", "share_joy": "同喜", "worry_rub": "担忧搓手", "tiptoe_wave": "踮脚招手",
+        "shy_peek": "害羞偷看", "happy_hop": "雀跃", "light_wave": "轻挥手", "turn": "回眸", "breeze": "微风",
+    }
+    portrait = "、".join(f"{m} {labels[m]}" for m in motions if m in labels)
+    timing = "2.4秒" if "solo_line" in sing_commands else "0.6秒"
+    sing_description = f"无声持麦动作。start 约{timing}后进入循环，stop 放下麦克风。"
+    if "solo_line" in sing_commands:
+        sing_description += "solo_line 单手持麦约8秒。"
+    if "thanks" in sing_commands:
+        sing_description += "thanks 持麦致意约9秒。"
     return [
         {"type": "function", "function": {
             "name": "setsuna_local_music",
-            "description": "雪菜本地歌曲播放与唱歌联动。用户明确要求翻唱或制作某首歌时，直接用cover，query填原曲歌名，匹配系统音乐文件夹里的本地原曲；running表示后台制作中，完成后若空闲自动播放，勿声称已经唱完或重复提交。cover_status查询翻唱进度，cover_cancel取消制作。普通听歌先list（可query歌名）取真实路径，再play，点名曲目找不到且希望雪菜唱时可用cover。曲库为程序目录内的「雪菜歌」，按实际文件动态扫描，可随安装位置移动；只能播放此目录内的音频，不去旧目录或其他文件夹找歌。实际开始播放才进入唱歌动作，暂停/停止/结束退场；不需要另外setsuna_sing。聊天内play返回queued_after_reply表示已安排在本轮开场白语音后播放，并非已开播，不要重复调用。status可查询实际进度或错误。next/previous切换下一首/上一首；set_mode设置sequence顺序播放、list_loop列表循环、single_loop单曲循环、shuffle随机播放。list支持query筛选和offset翻页，使用返回的路径，不臆造曲目；空曲库应提示用户放入成品歌曲。QQ音乐/网易云/浏览器等外部应用使用原exec_shell或control_playback，本工具不控制它们，也不为它们触发唱歌。",
+            "description": "管理雪菜歌目录的音频。list 查询，status 查状态，set_mode 修改顺序。"
+                           "cover 使用原曲歌名，cover_status 查询进度，cover_cancel 取消。",
             "parameters": {"type": "object", "properties": {
                 "command": {"type": "string", "enum": ["list", "play", "pause", "resume", "stop", "status", "next", "previous", "set_mode", "cover", "cover_status", "cover_cancel"]},
                 "query": {"type": "string", "description": "cover时必填本地原曲歌名，list时可按歌名筛选"},
@@ -182,7 +176,8 @@ def tool_definitions(motions=MOTIONS, sing_commands=SING_COMMANDS, expressions=E
             }, "required": ["command"], "additionalProperties": False}}},
         {"type": "function", "function": {
             "name": "setsuna_perform",
-            "description": "雪菜的身体表达接口：普通聊天也应主动配合情绪调用，不必等待用户要求动作。问候/欢迎/赞同用 smile+nod，温柔否认用 worry或smile+shake，被夸用 shy+nod或blink，疑惑用 thinking+none+up。新增动作：tilt歪头（可爱、好奇）、look_away害羞别过脸、wink眨单眼（俏皮）、sigh叹气（无奈、放松）、hands_fold双手交叠腰前（乖巧、认真听）、hands_clasp双手合在胸前（开心、期待、拜托）、hands_pray双手合拢举高（祈祷、恳求）；支持 wave 的模型可用它打招呼、道别；立绘使用角色右手慢挥一次，Q版按 look=left/right 选画面左/右手；look=left/right决定歪头、别过脸和眨哪只眼的方向，手势保持时长取hold_ms（至少约2.6秒）。每次回复通常最多一次，强度建议0.65到0.85；用户要求安静不动时不调用。聊天中返回queued_for_playback表示已选定待播放动作，不是已执行；有语音时随播放执行一次，纯文字时随回复显示执行一次。非聊天started表示动作已开始。" + face_hint + "angry/cry固定正面，不能强行转头，配合none或手势/叹气。唱歌请用setsuna_sing。摸头、戳脸和拍肩互动已停用。" + portrait,
+            "description": "按需表达一次动作。只切表情不调用。look 控制视线，强度建议 0.65 到 0.85。"
+                           "生气或哭泣时保持正面。" + face_hint + portrait,
             "parameters": {"type": "object", "properties": {
                 "expression": {"type": "string", "enum": list(expressions)},
                 "motion": {"type": "string", "enum": list(motions)},
@@ -221,15 +216,3 @@ def live2d_settings(config, pack_id=None):
         model = settings.get("model") if form == "live2d" else FORMS[form]
         settings = dict(settings, enabled=bool(model), model=model)
     return target, settings
-
-
-def live2d_prompt_path(config, pack_id=None):
-    target, settings = live2d_settings(config, pack_id)
-    if (getattr(config, "active_renderer", "live2d") != "live2d"
-            or not settings.get("enabled") or not settings.get("prompt")):
-        return None
-    root = (config.pack_manager.packs_dir / target).resolve()
-    path = (root / settings["prompt"]).resolve()
-    if not path.is_relative_to(root) or not path.is_file():
-        return None
-    return path

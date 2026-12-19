@@ -1,6 +1,10 @@
 # v110 后台服务与架构变更
 
-2026-12-18 · [安装与开关](MODULES.md) · [下载和校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261218)
+2026-12-19 · [安装与开关](MODULES.md) · [下载和校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219)
+
+## 人格与工具
+
+[人格卡选择和规则组装](../resona_desktop_pet/backend/prompt_rules.py) 独立于渲染器。桌面每轮在发现工具后取得一次公开工具清单，路由、消息生成、图片回退与 API 请求复用这份清单。工具执行前还会校验名称和枚举参数。关闭功能后，下轮请求随之调整。详见[迁移步骤](MODULES.md#从旧版升级)。
 
 ## 使用
 

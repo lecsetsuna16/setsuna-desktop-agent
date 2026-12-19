@@ -22,7 +22,7 @@ Example_Pack/
 ├── models/
 │   └── sovits/             # GPT-SoVITS weights (.pth / .ckpt)
 └── prompts/
-    └── character_prompt.txt # LLM personality prompt
+    └── SOUL.txt # LLM personality prompt
 ```
 
 ## 2. Core Config (`pack.json`)
@@ -52,7 +52,7 @@ It maps emotion tags to specific filenames (without extensions). The program ran
    - Place trained SoVITS models in `models/sovits/`.
    - Map emotions to reference audio in `logic/emotions.json`.
 5. **Define Logic**:
-   - Write the character's tone and background in `prompts/character_prompt.txt`.
+   - Write the character's tone and background in `prompts/SOUL.txt`.
    - Create interactive triggers using `tools/trigger_editor.py`.
 
 ---

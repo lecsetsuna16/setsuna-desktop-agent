@@ -7,7 +7,8 @@ from zipfile import ZipFile
 from modules_setup import check, configure, unpack, selected_modules
 from resona_desktop_pet.config import ConfigManager
 from resona_desktop_pet.renderers import live_model, register_3d, create_3d
-from resona_desktop_pet.live2d.protocol import live2d_settings, live2d_prompt_path
+from resona_desktop_pet.live2d.protocol import live2d_settings
+from resona_desktop_pet.backend.prompt_rules import persona_path
 from tools import build_modules as build
 
 
@@ -34,7 +35,7 @@ class ModulesTest(unittest.TestCase):
         cfg = self.config()
         self.assertTrue(cfg.sovits_enabled)
         self.assertIn("chibi", live2d_settings(cfg)[1]["model"])
-        self.assertIsNone(live2d_prompt_path(cfg))
+        self.assertIsNone(persona_path(cfg))
         self.assertFalse(cfg.mcp_enabled)
         configure(self.root, ["fullbody_v110", "voice", "stt"], True)
         self.assertTrue(self.config().mcp_enabled)
@@ -94,15 +95,11 @@ class ModulesTest(unittest.TestCase):
             names = z.namelist()
             self.assertEqual([p for p in names if "/prompts/" in p], ["packs/setsuna/prompts/SOUL.txt"])
             public = z.read("packs/setsuna/prompts/SOUL.txt").decode("utf-8")
-            self.assertIn("{{SETSUNA_EXPRESSION_RULES}}", public)
-            self.assertNotIn("角色核心", public)
             self.assertIn("小木曾雪菜", public)
-            self.assertEqual(public.count("{{SETSUNA_EXPRESSION_RULES}}"), 1)
-            dialogue = [json.loads(line) for line in public.splitlines() if line.startswith("{\"")]
-            self.assertGreaterEqual(len(dialogue), 2)
-            for reply in dialogue:
-                self.assertEqual(set(reply), {"emotion", "text_display", "text_tts"})
-                self.assertTrue(all(reply.values()))
+            for marker in ("角色核心", "setsuna_perform", "setsuna_local_music", "text_tts",
+                           "memory_remember", "{{SETSUNA_EXPRESSION_RULES}}", "first_message.local"):
+                self.assertNotIn(marker, public)
+            self.assertIn("resona_desktop_pet/backend/prompt_rules.py", names)
             self.assertIn("SETSUNA_RVC_ROOT", z.read("docs/RVC.md").decode("utf-8"))
             self.assertNotIn("_DEEPSEEK_INNER_OS_MARKER", z.read("resona_desktop_pet/backend/conversation.py").decode("utf-8"))
             self.assertIn("3D · 待开发", z.read("docs/MODULES.md").decode("utf-8"))

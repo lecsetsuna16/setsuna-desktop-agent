@@ -33,7 +33,7 @@ Manages the SoVITS background process.
 ## 5. MCP Manager (`mcp_manager.py`)
 Responsible for Model Context Protocol service management and tool scheduling.
 - **Auto-Discovery**: Scans `mcpserver/` directory for `.mcp.json/py/js` files on startup, loading and starting corresponding MCP Servers.
-- **Tool Injection**: Converts all discovered tools into LLM-understandable Schemas and injects them into the System Prompt.
+- **Tool Injection**: The desktop request uses one filtered list of public tools for both tool definitions and instructions. Other channels receive no desktop tools.
 - **Security Sandbox**: Communicates with subprocesses via `stdio` pipes, isolating the tool execution environment (though tools themselves may have high privileges, beware of risks with `command_proxy`).
 - **Built-in Tools**:
   - `filesystem_tools`: File reading, writing, searching, editing.

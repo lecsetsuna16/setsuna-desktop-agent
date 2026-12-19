@@ -23,7 +23,8 @@ from resona_desktop_pet.ui.luna.main_window import MainWindow
 from resona_desktop_pet.backend.mcp_manager import MCPManager
 from resona_desktop_pet.live2d.tools import install_live2d_tools
 from resona_desktop_pet.live2d.audio import AudioLipSync, pcm_level
-from resona_desktop_pet.live2d.protocol import validate_perform, live2d_prompt_path
+from resona_desktop_pet.live2d.protocol import validate_perform
+from resona_desktop_pet.backend.prompt_rules import persona_path
 
 app = QApplication([])
 class TestConfig(ConfigManager):
@@ -135,8 +136,8 @@ try:
     window.set_listening(True); qwait(300)
     check('listening_state', call('setsuna_status')['state'] == 'listening')
     window.set_listening(False); window.finish_processing(); call('setsuna_reset')
-    prompt = live2d_prompt_path(config)
-    check('separate_live2d_prompt_selected', prompt.name == 'character_prompt_live2d_v003.txt')
+    prompt = persona_path(config)
+    check('unified_persona_selected', prompt.name in ('SOUL.local.txt', 'SOUL.txt'))
     # Silence, audible signal, silence, then stop/interrupt during another signal.
     audio = OUT / 'mouth_test.wav'
     sr = 24000

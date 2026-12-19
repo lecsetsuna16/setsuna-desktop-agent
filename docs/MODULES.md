@@ -1,8 +1,10 @@
-# 雪菜桌宠 · 按需安装
+# 雪菜桌宠 · v110.20261219 按需安装
+
+[下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219) · [旧版升级](#从旧版升级) · [人格卡](#人格卡和功能规则)
 
 Windows 10/11，64 位 Python 3.10–3.12。解压 setsuna-core.zip 到可写的新文件夹，运行 install.cmd，然后双击 run.bat。未配置 API 时可显示和拖动。右键 Settings → LLM 设置模型与密钥。若使用本地兼容端点，编辑 config.cfg 中的 llm_mode 和 Model_Local。
 
-需要扩展时请退出桌宠，把v110.20261218 的功能 ZIP 原样放在基础目录的 downloads 文件夹，再运行 install.cmd。它核对内置 SHA-256、拒绝覆盖不同内容的本地文件、安装所选依赖。首次加装动态外观、说话、听写会自动选用，其他能力在 Settings → 功能包和对应设置页开启。多个外观同时安装时优先全身，其次 Q 版，始终只显示一个。缺失模型回退默认立绘。语音、听写、行为感知和 MCP 开关保存后生效。Web 和外部接口需重启。
+需要扩展时请退出桌宠，把同一版本的功能 ZIP 原样放在基础目录的 downloads 文件夹，再运行 install.cmd。它核对内置 SHA-256、拒绝覆盖不同内容的本地文件、安装所选依赖。首次加装动态外观、说话、听写会自动选用，其他能力在 Settings → 功能包和对应设置页开启。多个外观同时安装时优先全身，其次 Q 版，始终只显示一个。缺失模型回退默认立绘。语音、听写、行为感知和 MCP 开关保存后生效。Web 和外部接口需重启。
 
 | 功能包 ID | 内容及依赖 |
 |---|---|
@@ -18,7 +20,7 @@ Windows 10/11，64 位 Python 3.10–3.12。解压 setsuna-core.zip 到可写的
 
 运行 install.cmd --list 查看可用包。例如 install.cmd chibi stt。完整陪伴组合 install.cmd --rp 默认使用 fullbody_v110、voice、stt、behavior、tools 五个 ZIP。选择 Q 版可执行 install.cmd --rp chibi，只需把全身包换成 Q 版。该组合开启感知、空闲对话、定时、听写、语音、MCP 和技能。不会启用截图、剪贴板、联网服务端或打开第三方账户。可加其他包 ID。退出桌宠后运行 install.cmd --basic 可切回立绘和文字模式，文件、密钥和记忆保留。用 --offline 复用已装好的 Python 依赖。
 
-可用 install.cmd --base-url https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218 chibi 从当前 Release 按需下载。
+可用 install.cmd --base-url https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219 chibi 从当前 Release 按需下载。
 
 ## 表情和动作
 
@@ -26,7 +28,35 @@ Windows 10/11，64 位 Python 3.10–3.12。解压 setsuna-core.zip 到可写的
 
 模型回复 JSON 中的 emotion 字段可直接切换表情。动态外观启用桌面 MCP 后，模型还可以调用 setsuna_perform 组合表情、动作和视线。动作会随文字或语音回复播放。工具存在不保证模型每轮都会调用。
 
-公开版 SOUL.txt 提供小木曾雪菜的对话风格、情绪反应和示例，不预设你们的关系。自定义时请复制为同目录下的 SOUL.local.txt 再编辑。桌宠生成请求时，将 {{SETSUNA_EXPRESSION_RULES}} 替换为当前可用的表情及动作说明。网页、QQ 和空闲对话不会收到桌面动作工具。
+## 从旧版升级
+
+本次更新需要新的基础包。只替换 SOUL.txt 会缺少程序提供的回复格式、表情和工具规则。
+
+1. 退出桌宠和托盘进程，保留原安装目录。把新版基础包解压到新的可写目录。
+2. 按需安装本版功能包。全身、Q 版和 tools 更新了代码，安装时使用本版 ZIP。其余七个功能包沿用原文件，已有 ZIP 可复用。GPT-SoVITS 引擎及预训练模型没有变化。
+3. 如需沿用设置，在新程序首次启动前将旧目录的 config.cfg 复制到新目录。若旧配置启用了本次未装的功能，请在中控面板核对开关。按需复制原角色的 memory 文件夹。不要用旧版代码、pack.json 或整个 prompts 目录覆盖新版本。
+4. 把原来角色卡中要保留的人物、关系、说话习惯和对白示例整理到 packs/setsuna/prompts/SOUL.local.txt。移除手写的 JSON、工具清单和动作说明。如果已有只写人设的本机卡，可直接复制。新建对话后核对人格卡路径。
+
+## 人格卡和功能规则
+
+打开中控面板 → 对话模型 · LLM → 人格卡，查看实际文件路径，点击“打开人格卡文件夹”。同一个角色的立绘、全身和 Q 版，以及桌面、网页、QQ 和空闲对话，都读取同一份人格卡。
+
+| 文件 | 作用 |
+| --- | --- |
+| SOUL.txt | 基础包内的公开人格卡，包含小木曾雪菜的身份与对白示例 |
+| SOUL.local.txt | 可选的本机卡。存在时优先读取，完整替代公开卡。编辑后下一轮生效，移出该文件即可恢复公开卡 |
+| first_message.local.txt | 可选的本机首轮补充，仅作用于没有对话历史的 DeepSeek 桌面和空闲请求。不会写进用户消息历史 |
+
+自定义时先复制 SOUL.txt 为同目录下的 SOUL.local.txt，再编辑副本。旧版 Live2D 专用卡不会随外观切换。新卡无需填写任何占位符。已有聊天记录仍可能影响回答。
+
+**隐私提示**　发行包不含本机卡、服务密钥和聊天记录。正常使用时，程序会把当前人格卡及适用的记忆、对话上下文发送给所选模型服务。请在本机 config.cfg 或中控面板中设置自己的凭据，不要将凭据写入人格卡或分享整个安装目录。
+
+### 每轮会提供哪些能力
+
+- 根据当前外观生成表情列表。关闭朗读时语音字段留空，启用后按角色语言生成朗读文本。
+- 桌面模型只会收到当轮可用的公开工具和对应说明。是否支持动作、曲库、翻唱、记忆修改及提醒取决于安装情况、开关和工具清单。网页、QQ 和空闲对话不会获得桌面工具。
+- 只查曲库时可说“看看本地曲库有几首歌，不要做动作”。程序会过滤动作工具。若模型在同一轮重复请求同一页，程序复用结果并要求模型作答。
+- 更换外观后可测试“开心地大笑一下”。全身版使用闭眼笑，Q 版支持原生张嘴大笑。表情和动作仍由模型根据语境选择。
 
 ## 桌面快捷方式与中控面板
 
@@ -98,7 +128,7 @@ Windows 10/11，64 位 Python 3.10–3.12。解压 setsuna-core.zip 到可写的
 
 ## GPT-SoVITS 对白语音
 
-1. 将 [setsuna-voice.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/setsuna-voice.zip) 原样放入 downloads，执行 `install.cmd voice`。该包提供雪菜的 GPT 和 SoVITS 权重、参考语音及桌宠端接口。
-2. 如果已有兼容的 [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) v2 完整环境，可直接使用。自行组装时，从同一版下载 [引擎代码](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/gpt-sovits-engine.zip)、[HuBERT](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/gpt-sovits-hubert.zip)、[RoBERTa](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/gpt-sovits-roberta.zip) 和 [文本处理模型](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/gpt-sovits-text.zip)。分别解压到 run.bat 所在目录，合并同名 GPT-SoVITS 文件夹，避免再套一层 ZIP 名称。四份包不经 install.cmd 安装。
+1. 将 [setsuna-voice.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-voice.zip) 原样放入 downloads，执行 `install.cmd voice`。该包提供雪菜的 GPT 和 SoVITS 权重、参考语音及桌宠端接口。
+2. 如果已有兼容的 [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) v2 完整环境，可直接使用。自行组装时，使用 v110.20261218 发布的 [引擎代码](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/gpt-sovits-engine.zip)、[HuBERT](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/gpt-sovits-hubert.zip)、[RoBERTa](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/gpt-sovits-roberta.zip) 和 [文本处理模型](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261218/gpt-sovits-text.zip)。分别解压到 run.bat 所在目录，合并同名 GPT-SoVITS 文件夹，避免再套一层 ZIP 名称。四份包不经 install.cmd 安装。
 3. 请另备兼容 v2 的 Python 运行环境与依赖，检查 GPT-SoVITS/api_v2.py 和 GPT-SoVITS/runtime/python.exe 均存在。将 FFmpeg 加入 PATH 或放在 ffmpeg/bin。没有适用的 CUDA 环境时可选择 CPU。仓库 vendor/GPT-SoVITS 是同一套推理源码，未附训练数据、Python 运行环境或显卡驱动。
 4. 打开中控面板 → 功能包 → 启用朗读。默认合成整句后再播放，也可选择流式朗读。仅装外观或仅使用文字时，无需下载这些文件。

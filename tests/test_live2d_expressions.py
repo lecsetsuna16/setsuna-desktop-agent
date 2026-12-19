@@ -112,8 +112,7 @@ class ExpressionPromptTests(unittest.TestCase):
         prompts.mkdir(parents=True)
         public = Path(__file__).resolve().parents[1] / "packs/setsuna/prompts/SOUL.txt"
         (prompts / "SOUL.txt").write_bytes(public.read_bytes())
-        self.card = prompts / "private.txt"
-        self.card.write_text("private {{SETSUNA_EXPRESSION_RULES}}\\n## 【Live2D 互动规则】\\nsetsuna_perform", encoding="utf8")
+        self.card = prompts / "SOUL.local.txt"
         pm = SimpleNamespace(packs_dir=root, active_pack_id="setsuna", id_map={}, pack_data={})
         self.backend = object.__new__(LLMBackend)
         self.backend.history = ConversationHistory()
@@ -124,10 +123,13 @@ class ExpressionPromptTests(unittest.TestCase):
                 expressions=self.backend.config.live2d_expressions))
 
     def test_both_cards_and_model_switch(self):
-        for card in (None, self.card):
-            with self.subTest(card=card), patch.object(protocol, "live2d_prompt_path", return_value=card):
+        for private in (False, True):
+            with self.subTest(private=private):
+                if private:
+                    self.card.write_text("private", encoding="utf8")
                 self.backend.config.live2d_expressions = FULL
                 full = self.backend._build_system_prompt()
+                self.assertEqual(full.startswith("private"), private)
                 self.assertNotIn("{{SETSUNA", full)
                 self.assertNotIn("<E:laugh>", full)
                 self.assertIn("<E:smile_closed>", full)

@@ -22,7 +22,7 @@ Example_Pack/
 ├── models/
 │   └── sovits/             # GPT-SoVITS 模型权重 (.pth / .ckpt)
 └── prompts/
-    └── character_prompt.txt # LLM 人格提示词
+    └── SOUL.txt # LLM 人格提示词
 ```
 
 ## 2. 核心配置文件 (`pack.json`)
@@ -52,7 +52,7 @@ Example_Pack/
    - 将训练好的 SoVITS 模型放入 `models/sovits/`。
    - 在 `logic/emotions.json` 中配置情感对应的参考音频。
 5. **编写逻辑**：
-   - 在 `prompts/character_prompt.txt` 中定义角色的语气和背景。
+   - 在 `prompts/SOUL.txt` 中定义角色的语气和背景。
    - 使用 `tools/trigger_editor.py` 制作有趣的交互触发器。
 
 ---

@@ -25,8 +25,8 @@ My_Resource_Pack/
 ├── models/                # 【Voice Core】Voice synthesis models
 │   └── sovits/            # Place GPT-SoVITS .pth and .ckpt files here
 ├── prompts/               # 【Personality】AI personality scripts
-│   ├── character_prompt.txt # Default personality
-│   └── other_prompt.txt     # Optional personalities (e.g., "Dark", "Young")
+│   ├── SOUL.txt # Default personality
+│   └── SOUL.local.txt     # Optional local override, excluded from releases
 ├── plugins/               # 【Superpowers】Python scripts for extended features
 ├── pack.json              # 【ID Card】Name, author, model paths, etc.
 ├── icon.ico               # 【Icon】Exclusive tray icon (optional)
@@ -52,8 +52,8 @@ This is the most critical step, as it determines how the program reads your reso
         - `vits_weights`: Path to the `.pth` file (relative to the pack root).
         - `gpt_weights`: Path to the `.ckpt` file (relative to the pack root).
 - **Logic Config (`logic`)**:
-    - **`prompts`**: You can configure **multiple personalities**!
-        - Each item has an `id` and a `path` (pointing to files in the `prompts/` folder).
+    - Use one persona file for all appearances.
+        - Set the default prompt path to `prompts/SOUL.txt`. A local SOUL.local.txt takes priority.
 - **Other Attributes**:
     - **`icon.ico`**: If you place an `icon.ico` in the root of the resource pack, the tray icon will change when you switch to this pack!
 
@@ -73,14 +73,14 @@ The sprites in this project are not animation files but a switch between multipl
 
 ---
 
-## 🧠 Step 4: Shape the Personality (`prompts/character_prompt.txt`)
+## 🧠 Step 4: Shape the Personality (`prompts/SOUL.txt`)
 
 This is the most magical step. The text you write here determines the pet's "soul."
 
 - **Background**: Who is it? Where is it from?
 - **Traits**: Is it a gentle girl next door or a sharp-tongued tsundere?
 - **Constraints**: Don't be too wordy (suggested limit: 4 sentences). Don't admit to being an AI.
-- **Format Requirement**: **Never change the JSON format instructions at the bottom of the file**, or the pet's expressions and voice will break!
+- Write sample dialogue in plain text. The app supplies JSON, speech and tool instructions at runtime.
 
 ---
 

@@ -3,7 +3,8 @@
 from pathlib import Path
 from typing import List
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QTabWidget, QWidget,
     QLabel, QLineEdit, QComboBox, QCheckBox, QSpinBox, QDoubleSpinBox,
@@ -11,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..config import ConfigManager
+from ..backend.prompt_rules import persona_path
 
 
 class SettingsDialog(QDialog):
@@ -563,20 +565,35 @@ class SettingsDialog(QDialog):
         layout.addWidget(api_group)
 
 
-        prompt_group = QGroupBox("提示词")
+        prompt_group = QGroupBox("人格卡")
         prompt_layout = self._make_form_layout(prompt_group)
 
-        self.prompt_source_combo = QComboBox()
-        self.prompt_source_combo.addItems(["file", "text"])
-        prompt_layout.addRow("Source:", self.prompt_source_combo)
-
-        prompt_file_layout = QHBoxLayout()
+        self.persona_file = persona_path(self.config) if self.config.pack_manager.active_pack_id else None
         self.prompt_file_edit = QLineEdit()
-        prompt_file_layout.addWidget(self.prompt_file_edit)
-        browse_btn = QPushButton("Browse")
-        browse_btn.clicked.connect(self._browse_prompt_file)
-        prompt_file_layout.addWidget(browse_btn)
-        prompt_layout.addRow("File:", prompt_file_layout)
+        if self.persona_file:
+            self.prompt_file_edit.setText(str(self.persona_file))
+            self.prompt_file_edit.setReadOnly(True)
+            self.prompt_file_edit.setCursorPosition(len(str(self.persona_file)))
+            self.prompt_file_edit.setToolTip(str(self.persona_file))
+            prompt_layout.addRow("当前文件", self.prompt_file_edit)
+            folder = QPushButton("打开人格卡文件夹")
+            folder.clicked.connect(lambda: QDesktopServices.openUrl(
+                QUrl.fromLocalFile(str(self.persona_file.parent))))
+            prompt_layout.addRow(folder)
+            label = QLabel("各外观共用同一张卡。SOUL.local.txt 优先于 SOUL.txt。"
+                           "编辑后下一轮生效，动作和工具规则由程序添加。")
+            label.setWordWrap(True)
+            prompt_layout.addRow(label)
+        else:
+            self.prompt_source_combo = QComboBox()
+            self.prompt_source_combo.addItems(["file", "text"])
+            prompt_layout.addRow("来源", self.prompt_source_combo)
+            prompt_file_layout = QHBoxLayout()
+            prompt_file_layout.addWidget(self.prompt_file_edit)
+            browse_btn = QPushButton("浏览")
+            browse_btn.clicked.connect(self._browse_prompt_file)
+            prompt_file_layout.addWidget(browse_btn)
+            prompt_layout.addRow("文件", prompt_file_layout)
 
         layout.addWidget(prompt_group)
 
@@ -880,8 +897,9 @@ class SettingsDialog(QDialog):
         self.model_select_combo.currentIndexChanged.connect(self._load_llm_config)
         self.llm_mode_combo.currentIndexChanged.connect(self._load_llm_config)
         self.model_name_edit.textChanged.connect(self._refresh_model_summary)
-        self.prompt_source_combo.setCurrentText(self.config.prompt_source)
-        self.prompt_file_edit.setText(self.config.prompt_file_path)
+        if not self.persona_file:
+            self.prompt_source_combo.setCurrentText(self.config.prompt_source)
+            self.prompt_file_edit.setText(self.config.prompt_file_path)
 
 
         self.tts_enabled_check.setChecked(self.config.getboolean("SoVITS", "enabled", False))
@@ -1050,8 +1068,9 @@ class SettingsDialog(QDialog):
             self.config.set("General", "model_select", str(self.model_select_combo.currentIndex() + 1))
             self.config.set("General", "llm_mode", self.llm_mode_combo.currentText())
             self._save_llm_config()
-            self.config.set("Prompt", "source", self.prompt_source_combo.currentText())
-            self.config.set("Prompt", "file_path", self.prompt_file_edit.text())
+            if not self.persona_file:
+                self.config.set("Prompt", "source", self.prompt_source_combo.currentText())
+                self.config.set("Prompt", "file_path", self.prompt_file_edit.text())
 
 
             self.config.set("SoVITS", "enabled", "1" if self.tts_enabled_check.isChecked() else "0")

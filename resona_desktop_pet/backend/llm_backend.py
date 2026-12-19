@@ -43,6 +43,7 @@ from .mcp_manager import MCPManager
 from .conversation import (CACHE_BREAK, MEMORY_RULES, MEMORY_RULES_READ_ONLY,
                            ConversationContext, ConversationHistory, LLMResponse, log)
 from .tool_calls import ToolCalls
+from .prompt_rules import turn_tools
 from .skill_manager import skill_manager  # Skill 生态接口（预留）
 
 
@@ -741,7 +742,7 @@ class LLMBackend(ConversationContext, ToolCalls):
                     "role": "user",
                     "content": (
                         "Return the answer to the preceding request again. Put the final answer in "
-                        "message.content as ONLY valid JSON with thought, emotion, text_display, "
+                        "message.content as ONLY valid JSON with emotion, text_display, "
                         "and text_tts. Do not leave message.content empty."
                     ),
                 })
@@ -789,7 +790,7 @@ class LLMBackend(ConversationContext, ToolCalls):
                 "role": "user",
                 "content": (
                     "Convert your previous answer to the exact JSON schema required by the system prompt. "
-                    "Return ONLY valid JSON with thought, emotion, text_display, and text_tts; "
+                    "Return ONLY valid JSON with emotion, text_display, and text_tts; "
                     "no Markdown or extra text."
                 ),
             })
@@ -877,16 +878,13 @@ class LLMBackend(ConversationContext, ToolCalls):
         #   - 未命中            → chat 模型（低延迟）
         # MCP 未启用时走 chat；未填 chat_model_name 时仍走 main。
         _routing_enabled = llm_config.get("routing_enabled", False)
-        _mcp_active = (
-            self._mcp_manager is not None
-            and self._mcp_manager.enabled
-            and self._mcp_manager.has_tools()
-            and source == "desktop"
-        )
+        tools = turn_tools(self.config, self._mcp_manager, source, pack_id, question)
+        max_tool_rounds = self._mcp_manager.max_tool_rounds if tools else 0
+        _mcp_active = bool(tools)
 
         # ── Skill 路由提升（路由前预计算，结果复用于 _build_messages）────────
         # 只调用一次 match()，后续通过参数传入，不重复计算
-        _matched_skills = skill_manager.match(question) if self.config.skills_enabled else []
+        _matched_skills = skill_manager.match(question) if source == "desktop" and self.config.skills_enabled else []
         _skill_wants_reasoner = skill_manager.requires_reasoner(_matched_skills)
 
         # 路由关闭时不要构建关键词正则，也不要启动缺失关键词的后台生成任务。
@@ -940,16 +938,15 @@ class LLMBackend(ConversationContext, ToolCalls):
             context = extra_context or ocr_context
             if vision_wanted and not image_base64:
                 context = _join_context(context, VISION_MISSING_NOTE)
-            if image_base64:
-                messages = self._build_messages_with_image(question, context, image_base64, history, pack_id=pack_id, source=source, matched_skills=_matched_skills)
-            else:
-                messages = self._build_messages(question, context, history, pack_id=pack_id, source=source, matched_skills=_matched_skills)
+            def build_messages(model):
+                kwargs = dict(history=history, pack_id=pack_id, source=source,
+                              matched_skills=_matched_skills, tools=tools, model_name=model)
+                if image_base64:
+                    return self._build_messages_with_image(question, context, image_base64, **kwargs)
+                return self._build_messages(question, context, **kwargs)
+
+            messages = build_messages(model_name)
             processed_question = self._extract_text_content(messages[-1]["content"])
-            tools: List[Dict[str, Any]] = []
-            max_tool_rounds = 0
-            if source == "desktop" and self._mcp_manager and self._mcp_manager.enabled and self._mcp_manager.has_tools():
-                tools = self._mcp_manager.get_tools(public_only=True)
-                max_tool_rounds = max(self._mcp_manager.max_tool_rounds, 0)
             prompt_parts = []
             if self.config.enable_time_context:
                 prompt_parts.append("time")
@@ -992,12 +989,11 @@ class LLMBackend(ConversationContext, ToolCalls):
                 return await self._query_litellm(
                     messages, model, model_type, api_key, base_url, **options)
 
-            def text_only():
+            def text_only(model):
                 nonlocal context, image_base64
                 image_base64 = None
                 context = _join_context(context, VISION_MISSING_NOTE)
-                return self._build_messages(question, context, history, pack_id=pack_id,
-                                            source=source, matched_skills=_matched_skills)
+                return build_messages(model)
 
             async def request(messages, model, rounds):
                 nonlocal processed_question
@@ -1008,7 +1004,7 @@ class LLMBackend(ConversationContext, ToolCalls):
                 if (image_base64 and not attempt.tools_started and attempt.requests <= 1
                         and _image_rejected(response.error)):
                     log("[Vision] Model rejected the screenshot, retrying text only")
-                    messages = text_only()
+                    messages = text_only(model)
                     processed_question = self._extract_text_content(messages[-1]["content"])
                     response = await _ask(messages, model, rounds, attempt)
                 return response, attempt.tools_started
@@ -1022,14 +1018,9 @@ class LLMBackend(ConversationContext, ToolCalls):
                 fallback = llm_config["fallback_model_name"]
                 log(f"[Router] {model_name} failed → fallback: {fallback}")
                 if image_base64 and (not can_see(fallback) or not self.config.screen_vision_on):
-                    messages = text_only()
-                elif image_base64:
-                    messages = self._build_messages_with_image(
-                        question, context, image_base64, history, pack_id=pack_id,
-                        source=source, matched_skills=_matched_skills)
+                    messages = text_only(fallback)
                 else:
-                    messages = self._build_messages(question, context, history, pack_id=pack_id,
-                                                    source=source, matched_skills=_matched_skills)
+                    messages = build_messages(fallback)
                 processed_question = self._extract_text_content(messages[-1]["content"])
                 response, _ = await request(messages, fallback, max_tool_rounds)
 
@@ -1067,7 +1058,7 @@ class LLMBackend(ConversationContext, ToolCalls):
             self.reconnect()
 
         try:
-            messages = self._build_messages(question, extra_context=None, history=history, pack_id=pack_id, source="idle_trigger")
+            messages = self._build_messages(question, extra_context=None, history=history, pack_id=pack_id, source="idle_trigger", model_name=model_name)
 
             supported_types = {"local", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
             if model_type in supported_types:

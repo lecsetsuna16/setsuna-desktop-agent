@@ -49,7 +49,7 @@ def install_live2d_tools(manager, character):
         name = definition["function"]["name"]
         if name == "setsuna_local_music" and hasattr(character, "local_music") and character.local_music.cover is None:
             function = definition["function"]
-            function["description"] = "管理本地曲库和播放状态。未安装翻唱扩展。"
+            function["description"] = "管理雪菜歌目录的音频。list 查询，status 查状态，set_mode 修改顺序。"
             props = function["parameters"]["properties"]
             props["query"]["description"] = "按歌名筛选本地曲目"
             props["command"]["enum"] = [cmd for cmd in props["command"]["enum"] if not cmd.startswith("cover")]

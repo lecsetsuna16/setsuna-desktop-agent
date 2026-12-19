@@ -231,6 +231,10 @@ class ToolCalls:
             return (attempt is not None and attempt.desktop_history is not None
                     and attempt.desktop_history is not self.history)
 
+        allowed = {t["function"]["name"]: t["function"] for t in tools}
+        # A library page is stable within a single turn until a player command changes it.
+        pages = {}
+        finish_without_tools = False
         attempted_retry = False
         if max_tool_rounds <= 0:
             return LLMResponse(error="Tool call exceeded max rounds")
@@ -261,8 +265,8 @@ class ToolCalls:
                 model_type,
                 api_key,
                 base_url,
-                tools=None if attempted_retry else tools,
-                tool_choice=None if attempted_retry else "auto",
+                tools=None if attempted_retry or finish_without_tools else tools,
+                tool_choice=None if attempted_retry or finish_without_tools else "auto",
                 temperature=temperature,
                 top_p=top_p,
                 max_tokens=max_tokens
@@ -270,7 +274,7 @@ class ToolCalls:
             self._notify_activity()
 
             if tool_calls:
-                if attempted_retry:
+                if attempted_retry or finish_without_tools:
                     return LLMResponse(error="Unexpected tool call during response repair")
                 if attempt is not None:
                     attempt.tools_started = True
@@ -309,6 +313,27 @@ class ToolCalls:
 
                     if not isinstance(parsed_args, dict):
                         parsed_args = {"_error": "Expected an object"}
+                    definition = allowed.get(name)
+                    props = (definition or {}).get("parameters", {}).get("properties", {})
+                    if definition is None or not self._mcp_manager.enabled or any(
+                        key in parsed_args and "enum" in spec and parsed_args[key] not in spec["enum"]
+                        for key, spec in props.items() if isinstance(spec, dict)
+                    ):
+                        messages.append({"role": "tool", "content": "Tool or option unavailable this turn.",
+                                         "tool_call_id": call_id or ""})
+                        continue
+                    page = None
+                    if name == "setsuna_local_music":
+                        if parsed_args.get("command") == "list":
+                            page = json.dumps([parsed_args.get("query", ""), parsed_args.get("offset", 0)])
+                            if page in pages:
+                                # Reuse the tool result and require a final answer instead of polling forever.
+                                messages.append({"role": "tool", "content": pages[page],
+                                                 "tool_call_id": call_id or ""})
+                                finish_without_tools = True
+                                continue
+                        else:
+                            pages.clear()
                     if pack_id:
                         parsed_args = dict(parsed_args, pack_id=pack_id)
 
@@ -327,6 +352,8 @@ class ToolCalls:
                     if not isinstance(tool_result, str):
                         tool_result = str(tool_result)
 
+                    if page is not None:
+                        pages[page] = tool_result
                     if not tool_meta.get("subagent"):
                         log(f"[LLM] Called tool {name}, result: {loggable(tool_result)}")
 

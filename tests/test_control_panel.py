@@ -37,6 +37,17 @@ class ControlPanelTests(unittest.TestCase):
         self.addCleanup(d.deleteLater)
         return d
 
+    def test_active_persona_is_shown_instead_of_stale_prompt_setting(self):
+        pm = self.cfg.pack_manager
+        pm.active_pack_id = "setsuna"
+        folder = pm.packs_dir / "setsuna/prompts"
+        folder.mkdir(parents=True, exist_ok=True)
+        for name in ("SOUL.txt", "SOUL.local.txt"):
+            (folder / name).write_text("synthetic", encoding="utf8")
+            panel = self.panel()
+            self.assertTrue(panel.prompt_file_edit.isReadOnly())
+            self.assertEqual(Path(panel.prompt_file_edit.text()), folder / name)
+
     def test_the_second_launch_requests_the_existing_panel(self):
         owner, client = PanelInstance(self.root), PanelInstance(self.root)
         self.addCleanup(owner.close)

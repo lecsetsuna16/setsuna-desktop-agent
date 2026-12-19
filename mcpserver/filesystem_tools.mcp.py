@@ -57,7 +57,9 @@ READ_PROTECTED_DIRS = {"memory"}  # 小写；Windows 路径不分大小写，比
 
 def _check_writable(path: Path):
     """校验文件是否受写保护 (防 prompt 注入篡改核心文件)"""
-    if path.name in WRITE_PROTECTED:
+    if (path.name.casefold() in {name.casefold() for name in WRITE_PROTECTED}
+            or path.name.casefold().endswith(".local.txt")
+            or any(part.casefold() == "backups" for part in path.parts)):
         raise ValueError(
             f"Write protected: '{path.name}' is a read-only core file and cannot be modified."
         )
@@ -69,7 +71,8 @@ def _check_writable(path: Path):
 
 def _check_readable(path: Path):
     """校验文件是否受读保护 (防止 API Key 等敏感凭据通过 LLM 泄露)"""
-    if path.name in READ_PROTECTED:
+    if (path.name.casefold() in READ_PROTECTED or path.name.casefold().endswith(".local.txt")
+            or any(part.casefold() == "backups" for part in path.parts)):
         raise ValueError(
             f"Read protected: '{path.name}' contains sensitive credentials and cannot be read via tools."
         )

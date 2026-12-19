@@ -35,7 +35,7 @@
     ]
   },
   "filesystem_tools.mcp.py": {
-    "sha256": "85ebf727b817b5d92e0595995effe0c280b21f46817757d09af51625d477e952",
+    "sha256": "4c90e3464a5a536e0d73721be7e5a8fd389d46474b9b64e786e0f04bce9d71b6",
     "tools": [
       {
         "type": "function",

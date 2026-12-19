@@ -190,7 +190,7 @@ class VisionQueryTests(unittest.TestCase):
         backend._query_litellm = ask
         if tool_steps is not None:
             backend._mcp_manager = SimpleNamespace(
-                enabled=True, has_tools=lambda: True, get_tools=lambda **kw: [{"type": "function"}],
+                enabled=True, has_tools=lambda: True, get_tools=lambda **kw: [{"type": "function", "function": {"name": "send"}}],
                 max_tool_rounds=3, get_tool_metadata=lambda name: {}, call_tool=mock.AsyncMock(return_value="done"))
             backend._notify_activity = lambda: None
             self.options = []
