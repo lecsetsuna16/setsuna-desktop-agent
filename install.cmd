@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set "PYTHONUTF8=1"
-cd /d "%~dp0"
+cd /d "%~dp0" || exit /b 1
 if exist "runtime\python.exe" (
     set "PY=runtime\python.exe"
     goto ready

@@ -30,9 +30,11 @@ class SetupTests(unittest.TestCase):
             path = folder / ('setsuna-' + name + '.zip')
             with ZipFile(path, 'w') as archive:
                 archive.writestr('addons/' + name + '.txt', '')
+                archive.writestr('models/' + name + '/model.bin', b'fixture')
             import hashlib
             self.catalog[name] = dict(file=path.name, bytes=path.stat().st_size,
-                                      sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+                                      sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                                      files={'models/' + name + '/model.bin': 7})
         (self.root / 'catalog.json').write_text(json.dumps(self.catalog))
 
     def run_choice(self, key, *inputs):
@@ -98,6 +100,60 @@ class SetupTests(unittest.TestCase):
             installer.main(['--preset','chibi'])
             get.assert_called_once_with(presets.PACKS_URL+'/setsuna-chibi.zip',timeout=60)
         self.assertTrue((self.root / 'addons/chibi.txt').exists())
+
+    def test_repair_missing_files_with_and_without_cached_zip(self):
+        import io
+        self.prepare('chibi')
+        self.run_choice('chibi')
+        path = self.root / 'downloads/setsuna-chibi.zip'
+        model = self.root / 'models/chibi/model.bin'
+        model.unlink()
+        self.run_choice('chibi')
+        self.assertEqual(model.read_bytes(), b'fixture')
+        data = path.read_bytes()
+        path.unlink()
+        with patch('modules_setup.urlopen') as download:
+            self.run_choice('chibi')
+            download.assert_not_called()
+        model.unlink()
+        with patch('modules_setup.urlopen', return_value=io.BytesIO(data)) as get, patch('subprocess.run'):
+            installer.main(['--preset', 'chibi'])
+            get.assert_called_once()
+        self.assertEqual(model.read_bytes(), b'fixture')
+        model.write_bytes(b'custom')
+        with self.assertRaisesRegex(ValueError, "保留本地文件"):
+            self.run_choice('chibi')
+        self.assertEqual(model.read_bytes(), b'custom')
+
+    def test_preset_preserves_local_rules_even_when_zip_is_cached(self):
+        self.prepare('behavior')
+        archive = self.root / 'downloads/setsuna-behavior.zip'
+        rel = 'packs/setsuna/logic/triggers.json'
+        with ZipFile(archive, 'a') as z:
+            z.writestr(rel, '[]')
+        import hashlib
+        entry = self.catalog['behavior']
+        entry.update(bytes=archive.stat().st_size, sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
+        entry['files'][rel] = 2
+        (self.root / 'catalog.json').write_text(json.dumps(self.catalog))
+        self.run_choice('behavior', 'Y')
+        (self.root / rel).write_text('[{"custom":true}]')
+        self.run_choice('basic', 'Y')
+        self.run_choice('behavior', 'Y')
+        self.assertTrue(ConfigManager(str(self.cfg)).behavior_enabled)
+        self.assertEqual((self.root / rel).read_text(), '[{"custom":true}]')
+
+    def test_pip_failure_allows_plain_retry_without_removing_other_packs(self):
+        import subprocess
+        self.prepare('chibi', 'tools')
+        self.run_choice('tools', 'y')
+        with patch('subprocess.run', side_effect=subprocess.CalledProcessError(1, 'pip')):
+            with self.assertRaises(subprocess.CalledProcessError):
+                installer.main(['--preset', 'chibi'])
+        self.assertFalse((self.root / 'addons/chibi.txt').exists())
+        self.assertTrue((self.root / 'addons/tools.txt').exists())
+        installer.main(['--offline'])
+        self.assertEqual(ConfigManager(str(self.cfg)).get('General', 'renderer'), 'chibi')
 
     def test_engine_and_module_paths_cannot_cross(self):
         path = self.root / 'test.zip'

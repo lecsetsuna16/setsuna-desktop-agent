@@ -30,17 +30,31 @@ def load_lines(pm):
     return [value.strip() for value in values if isinstance(value, str) and value.strip()]
 
 
-def save_lines(pm, text):
-    path = local_path(pm)
-    lines = [s.strip() for s in text.splitlines() if s.strip()]
-    if not lines:
+def _replace(path, payload):
+    if payload is None:
         path.unlink(missing_ok=True)
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=path.parent, suffix=".local.txt", delete=False) as f:
-        temp = Path(f.name)
-        f.write(("\n".join(lines) + "\n").encode("utf8"))
+    f = NamedTemporaryFile(dir=path.parent, suffix=".local.txt", delete=False)
+    temp = Path(f.name)
     try:
+        with f:
+            f.write(payload)
         temp.replace(path)
     finally:
         temp.unlink(missing_ok=True)
+
+
+def save_with_config(config, text):
+    """None keeps the current override, a blank edit restores the pack default."""
+    if text is None:
+        return config.save()
+    path = local_path(config.pack_manager)
+    original = path.read_bytes() if path.exists() else None
+    lines = [s.strip() for s in text.splitlines() if s.strip()]
+    _replace(path, ("\n".join(lines) + "\n").encode("utf8") if lines else None)
+    try:
+        config.save()
+    except Exception:
+        _replace(path, original)
+        raise

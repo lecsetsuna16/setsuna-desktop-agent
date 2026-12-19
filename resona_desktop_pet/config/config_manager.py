@@ -1,4 +1,5 @@
 import configparser
+from tempfile import NamedTemporaryFile
 import os
 from pathlib import Path
 from typing import Any, Optional
@@ -44,11 +45,22 @@ class ConfigManager:
         if active_pack:
             print(f"[Config] save active_pack={active_pack} config_path={self.config_path}")
 
-        if not self.config_path.exists():
-            with open(self.config_path, "w", encoding="utf-8") as f:
-                self.config.write(f)
-            return
+        # Keep the previous file intact if serialization or replacement fails.
+        target = self.config_path.resolve()
+        handle = NamedTemporaryFile("w", encoding="utf-8", dir=target.parent,
+                                    suffix=".private.tmp", delete=False)
+        temp = Path(handle.name)
+        try:
+            with handle:
+                if target.exists():
+                    self._write_settings(handle)
+                else:
+                    self.config.write(handle)
+            temp.replace(target)
+        finally:
+            temp.unlink(missing_ok=True)
 
+    def _write_settings(self, handle):
         with open(self.config_path, "r", encoding="utf-8") as f:
             lines = f.readlines()
 
@@ -93,8 +105,7 @@ class ConfigManager:
             if not new_lines[where].endswith("\n"):
                 new_lines[where] += "\n"
             new_lines[where+1:where+1] = [f"{key} = {self.config.get(section, key)}\n" for key in missing]
-        with open(self.config_path, "w", encoding="utf-8") as f:
-            f.writelines(new_lines)
+        handle.writelines(new_lines)
 
     def get(self, section: str, key: str, fallback: Any = None) -> str:
         val = self.config.get(section, key, fallback=None)
@@ -168,10 +179,8 @@ class ConfigManager:
         override = self.preferred_name
         if override:
             return override
-        if self.use_pack_settings:
-            val = self.pack_manager.get_info("character", {}).get("username_default")
-            if val: return val
-        return self.get("Custom", "Username", "User").strip() or "User"
+        default = self.pack_manager.get_info("character", {}).get("username_default")
+        return default or self.get("Custom", "Username", "User").strip() or "User"
 
     @property
     def preferred_name(self) -> str:
@@ -400,20 +409,6 @@ class ConfigManager:
 
         default_path = Path(self.config_path.parent) / "icon.ico"
         return str(default_path.absolute())
-
-    def print_all_configs(self):
-
-        print("\n" + "="*20 + " [RESONA CONFIG AUDIT] " + "="*20)
-        for section in self.config.sections():
-            print(f"[{section}]")
-            for key, val in self.config.items(section):
-
-                key_lower = key.lower()
-                masked = any(token in key_lower for token in ["api_key", "secret", "token", "password"])
-                display_val = "********" if masked else val
-                print(f"  {key} = {display_val}")
-        print("="*63 + "\n")
-
 
     @property
     def external_ws_enabled(self) -> bool:

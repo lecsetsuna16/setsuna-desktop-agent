@@ -128,8 +128,7 @@ class MainWindow(QWidget):
         self.thinking_timer = QTimer(self)
         self.thinking_timer.setSingleShot(True)
         self.thinking_timer.timeout.connect(self.show_thinking_text)
-        self.thinking_switch_timer = QTimer(self)
-        self.thinking_switch_timer.timeout.connect(self.switch_thinking_text)
+        self._last_thinking_text = None
         self.text_display_timer = QTimer(self)
         self.text_display_timer.setSingleShot(True)
         self.text_display_timer.timeout.connect(self._finish_text_display)
@@ -191,7 +190,8 @@ class MainWindow(QWidget):
     def load_thinking_texts(self):
         from ...config.thinking import load_lines
         try:
-            self.thinking_texts = [self.config.personalize(line) for line in load_lines(self.config.pack_manager)]
+            lines = load_lines(self.config.pack_manager)
+            self.thinking_texts = list(dict.fromkeys(map(self.config.personalize, lines)))
         except (OSError, ValueError) as exc:
             self.thinking_texts = []
             print(f"Error loading thinking texts: {exc}")
@@ -236,45 +236,34 @@ class MainWindow(QWidget):
         
         self.set_input_locked(True, "Thinking...")
         
-        if self.config.thinking_text_enabled:
-            self.show_thinking_text()
-            if self.config.thinking_text_switch:
-                self.thinking_switch_timer.stop()
-                self.thinking_switch_timer.start(int(self.config.thinking_text_switch_time * 1000))
-        else:
-            self.io.show_status("Thinking...")
+        self._schedule_thinking_text()
 
+    def _schedule_thinking_text(self):
+        self.thinking_timer.stop()
+        self._last_thinking_text = None
+        self.io.show_status("Thinking...")
+        if self.config.thinking_text_enabled and self.thinking_texts:
+            self.thinking_timer.start(max(0, int(self.config.thinking_text_time * 1000)))
 
     def on_query_submitted(self, text: str):
-        if self.is_listening: return
+        if self.is_listening:
+            return
         self.request_query.emit(text)
-    
+
     def show_thinking_text(self):
-        if self.is_listening or not self.is_processing: return
-        if self.thinking_texts:
-            text = random.choice(self.thinking_texts)
-            self.io.show_status(text)
-            if self.config.thinking_text_switch:
-                self.thinking_switch_timer.stop()
-                self.thinking_switch_timer.start(int(self.config.thinking_text_switch_time * 1000))
-        else:
-            self.io.show_status("Thinking...")
-                
-    def switch_thinking_text(self):
-        if self.is_listening or not self.is_processing: return
-        if not self.character.live2d_enabled:
-            self.character.set_emotion("<E:thinking>")
-        if self.thinking_texts:
-            text = random.choice(self.thinking_texts)
-            self.io.show_status(text)
-            if self.config.thinking_text_switch:
-                self.thinking_switch_timer.stop()
-                self.thinking_switch_timer.start(int(self.config.thinking_text_switch_time * 1000))
+        if self.is_listening or not self.is_processing or not self.config.thinking_text_enabled:
+            return
+        options = [s for s in self.thinking_texts if s != self._last_thinking_text]
+        if not options:
+            return
+        self._last_thinking_text = random.choice(options)
+        self.io.show_status(self._last_thinking_text)
+        if self.config.thinking_text_switch and len(self.thinking_texts) > 1:
+            self.thinking_timer.start(max(100, int(self.config.thinking_text_switch_time * 1000)))
 
     def show_listening_text(self):
         
         self.thinking_timer.stop()
-        self.thinking_switch_timer.stop()
         if self.config.listening_text_enabled and self.listening_texts:
             text = self.config.personalize(random.choice(self.listening_texts))
             self.io.show_status(text)
@@ -289,7 +278,6 @@ class MainWindow(QWidget):
             self.is_processing = False
             self.idle_sprite_timer.stop()
             self.thinking_timer.stop()
-            self.thinking_switch_timer.stop()
             self.cancel_idle_fade()
             self.show_listening_text()
             status_name = f"[{username}] Recording..."
@@ -329,7 +317,6 @@ class MainWindow(QWidget):
         self.is_processing = False 
         self.is_displaying_text = True
         self.thinking_timer.stop()
-        self.thinking_switch_timer.stop()
         self.dialogue.show_name(self.config.character_name)
         self.set_emotion(emotion)
         self.io.show_output(text)
@@ -358,7 +345,6 @@ class MainWindow(QWidget):
         self.set_input_locked(False)
         self.io.back_to_input_mode()
         self.thinking_timer.stop()
-        self.thinking_switch_timer.stop()
         self.text_display_timer.stop()
         self.set_emotion("<E:smile>")
         if last_expression == "worry" and self.character._live2d is not None:
@@ -540,6 +526,8 @@ class MainWindow(QWidget):
 
             self.load_thinking_texts()
             self.load_listening_texts()
+            if self.is_processing and not self.is_listening and self.character.current_emotion.startswith("<E:thinking>"):
+                self._schedule_thinking_text()
             
             self._apply_window_settings()
 

@@ -88,6 +88,25 @@ def unpack(root, paths, *, engine=False):
         for target in reversed(created):
             target.unlink(missing_ok=True)
         raise
+    return created
+
+
+def installed(root, name, info):
+    """An old marker alone cannot tell us if a model file was removed."""
+    marker = root / "addons" / f"{name}.txt"
+    if not marker.is_file():
+        return False
+    # Older catalogs contain only the archive hash. Recheck the ZIP when available.
+    files = info.get("files", {})
+    for relative, size in files.items():
+        path = root / relative
+        if not path.is_file():
+            return False
+        actual = path.stat().st_size
+        if (size and not actual) or (path.suffix.lower() in {
+                ".onnx", ".ckpt", ".pth", ".moc3", ".bin"} and actual != size):
+            return False
+    return True
 
 
 def configure(root, names, rp, basic=False, *, preset=None):
@@ -169,7 +188,8 @@ def main(argv=None):
     downloads.mkdir(exist_ok=True)
     if args.list:
         for name, item in catalog.items():
-            state = "已解包" if (ROOT / f"addons/{name}.txt").is_file() else "可选"
+            state = "已解包" if installed(ROOT, name, item) else (
+                "缺少文件" if (ROOT / f"addons/{name}.txt").is_file() else "可选")
             print(f"{name:16s} {item['bytes']/2**20:7.2f} MiB  {state}  {item['title']}")
         return
     if args.basic:
@@ -181,7 +201,7 @@ def main(argv=None):
     names = selected_modules(args.names, args.rp)
     if not names and not preset:
         names = [key for key, entry in catalog.items() if (downloads / entry["file"]).is_file()
-                 and not (ROOT / f"addons/{key}.txt").is_file()]
+                 and not installed(ROOT, key, entry)]
     if names and preset and not file.is_file():
         if not (ROOT / "tools/build_modules.py").is_file() or not (ROOT / "config.cfg").is_file():
             parser.error("请完整解压 setsuna-core.zip，安装目录中应有 catalog.json。")
@@ -196,10 +216,9 @@ def main(argv=None):
         if info["file"] != f"setsuna-{name}.zip" or Path(info["file"]).name != info["file"]:
             parser.error("无效的功能包文件名")
         path = downloads / info["file"]
-        if preset and (ROOT / f"addons/{name}.txt").is_file():
+        # Re-enabling a complete pack must not overwrite customized rules.
+        if (not path.exists() or (preset and info.get("files"))) and installed(ROOT, name, info):
             print("已安装，复用本地文件", name)
-            continue
-        if not path.exists() and (ROOT / f"addons/{name}.txt").is_file():
             continue
         if not path.exists() and args.base_url:
             print(f"正在下载 {path.name}（{info['bytes']/2**20:.1f} MiB）", flush=True)
@@ -208,12 +227,19 @@ def main(argv=None):
             parser.error(f"请将 {info['file']} 放入 downloads 目录")
         check(path, info)
         paths.append(path)
-    unpack(ROOT, paths)
+    created = unpack(ROOT, paths)
     if not args.offline:
         req = [ROOT / "requirements.txt"]
         req.extend(ROOT / f"addons/{key}.txt" for key in catalog if (ROOT / f"addons/{key}.txt").is_file())
-        subprocess.run([sys.executable, "-m", "pip", "install", "--prefer-binary",
-                        *(arg for f in req for arg in ("-r", str(f)))], check=True)
+        try:
+            subprocess.run([sys.executable, "-m", "pip", "install", "--prefer-binary",
+                            *(arg for f in req for arg in ("-r", str(f)))], check=True)
+        except (OSError, subprocess.CalledProcessError, KeyboardInterrupt):
+            # Leave existing add-ons intact. A plain retry must still discover the new ZIPs.
+            for path in created:
+                if path.parent == ROOT / "addons":
+                    path.unlink(missing_ok=True)
+            raise
     configure(ROOT, names, args.rp, preset=preset)
     if preset:
         return presets.finish(ROOT, preset)

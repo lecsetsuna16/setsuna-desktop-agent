@@ -1,5 +1,6 @@
 
 
+from copy import deepcopy
 from pathlib import Path
 from typing import List
 
@@ -280,8 +281,10 @@ class SettingsDialog(QDialog):
             check = QCheckBox(label)
             check.setChecked(self.config.getboolean(section, "enabled", False))
             if required and not available[required]:
-                check.setEnabled(False)
-                check.setText(label + "（未安装）")
+                # A migrated configuration can still have this service enabled.
+                # Let the owner turn it off without first installing the service.
+                check.setEnabled(check.isChecked())
+                check.setText(label + ("（未安装，可取消）" if check.isChecked() else "（未安装）"))
             self.module_checks[section] = check
             layout.addRow(check)
         details = [label for key, label in (("engine", "GPT-SoVITS 引擎"),
@@ -357,13 +360,13 @@ class SettingsDialog(QDialog):
         self.thinking_time_spin.setRange(0.1, 10.0)
         self.thinking_time_spin.setSingleStep(0.1)
         self.thinking_time_spin.setSuffix(" sec")
-        thinking_layout.addRow("Show after:", self.thinking_time_spin)
+        thinking_layout.addRow("首次显示延迟", self.thinking_time_spin)
 
         self.thinking_switch_time_spin = QDoubleSpinBox()
         self.thinking_switch_time_spin.setRange(1.0, 30.0)
         self.thinking_switch_time_spin.setSingleStep(0.5)
         self.thinking_switch_time_spin.setSuffix(" sec")
-        thinking_layout.addRow("Switch interval:", self.thinking_switch_time_spin)
+        thinking_layout.addRow("轮换间隔", self.thinking_switch_time_spin)
 
         layout.addWidget(thinking_group)
 
@@ -1037,7 +1040,8 @@ class SettingsDialog(QDialog):
         self.ocr_tencent_secret_key_edit.setVisible(tencent_visible)
 
     def _save_settings(self):
-
+        original = deepcopy(self.config.config)
+        original_vision = self.config.screen_vision_override
         try:
             if self.llm_mode_combo.currentText() == "local":
                 if not self.base_url_edit.text().strip() or not self.model_name_edit.text().strip():
@@ -1048,8 +1052,6 @@ class SettingsDialog(QDialog):
             if self.config.pack_manager.active_pack_id != self._thinking_pack:
                 QMessageBox.warning(self, "角色已切换", "请重新打开设置，以免修改其他角色。")
                 return
-            if self.thinking_edit.toPlainText() != self._initial_thinking:
-                thinking.save_lines(self.config.pack_manager, self.thinking_edit.toPlainText())
             self.config.set("General", "renderer", self.renderer_combo.currentData())
             self.config.set("Services", "mode", self.service_mode.currentData())
             self.config.set("SoVITS", "streaming", str(self.stream_voice.isChecked()).lower())
@@ -1149,12 +1151,14 @@ class SettingsDialog(QDialog):
             self.config.set("Physics", "ignore_borderless_fullscreen", str(self.physics_ignore_borderless_check.isChecked()).lower())
             self.config.set("Physics", "screen_padding", str(self.physics_screen_padding_spin.value()))
 
-            self.config.save()
-
-            self.accept()
-
+            current = self.thinking_edit.toPlainText()
+            thinking.save_with_config(self.config, current if current != self._initial_thinking else None)
         except Exception as e:
-            QMessageBox.critical(self, "Error", f"Failed to save settings: {e}")
+            self.config.config = original
+            self.config.screen_vision_override = original_vision
+            QMessageBox.critical(self, "保存失败", f"设置未保存，请检查文件权限。{e}")
+            return
+        self.accept()
 
     def _browse_prompt_file(self):
 

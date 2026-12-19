@@ -75,15 +75,19 @@ class ApplicationController(QObject, BehaviorActions):
         self.config = ConfigManager(str(project_root / "config.cfg"))
         self.project_root = Path(self.config.config_path).parent
         set_content_logging(self.config.log_conversation)
-        self.config.print_all_configs()
         pm = self.config.pack_manager
         log(f"[Debug] PackManager Active ID: {pm.active_pack_id}")
         
-        if self.config.html_enabled:
-            QTimer.singleShot(3000, self._start_web_server)
-        
-        if self.config.external_ws_enabled:
-            QTimer.singleShot(4000, self._start_external_ws_server)
+        from importlib.util import find_spec
+        if self.config.html_enabled or self.config.external_ws_enabled:
+            if (find_spec("resona_desktop_pet.web_server.server") and find_spec("fastapi")
+                    and find_spec("uvicorn") and find_spec("websockets")):
+                if self.config.html_enabled:
+                    QTimer.singleShot(3000, self._start_web_server)
+                if self.config.external_ws_enabled:
+                    QTimer.singleShot(4000, self._start_external_ws_server)
+            else:
+                log("[Main] Web package unavailable, skipping web services.")
 
         log(f"[Debug] PackManager Data Loaded: {bool(pm.pack_data)}")
 
@@ -97,7 +101,6 @@ class ApplicationController(QObject, BehaviorActions):
         self._tts_activity_at = time.time()
 
         # A copied config may refer to modules not present in this installation.
-        from importlib.util import find_spec
         self.config.tts_unavailable = not (
             find_spec("resona_desktop_pet.backend.tts_backend")
             and find_spec("resona_desktop_pet.backend.sovits_manager")
@@ -561,7 +564,7 @@ class ApplicationController(QObject, BehaviorActions):
 
     def _start_external_ws_server(self):
         try:
-            if not hasattr(self, '_loop'):
+            if not self.config.external_ws_enabled or not hasattr(self, '_loop'):
                 return
             from resona_desktop_pet.web_server import ExternalWSServerThread
             self.external_ws_thread = ExternalWSServerThread(

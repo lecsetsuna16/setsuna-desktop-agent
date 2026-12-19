@@ -206,9 +206,12 @@ def build(output, name, catalog):
         else:
             archive.writestr(f"addons/{name}.txt", "\n".join(MODULES[name][1]) + "\n")
         size = sum(i.file_size for i in archive.infolist())
+        files = {i.filename: i.file_size for i in archive.infolist() if not i.is_dir()}
     dest.with_suffix(".part").replace(dest)
     info = {"file": dest.name, "title": "单套立绘和文字桌宠" if name == "core" else MODULES[name][0],
             "bytes": dest.stat().st_size, "installed": size, "sha256": digest(dest)}
+    if name != "core":
+        info["files"] = files
     print(f"{name:16s} {info['bytes']/2**20:8.2f} MiB -> {size/2**20:8.2f} MiB", flush=True)
     return info
 

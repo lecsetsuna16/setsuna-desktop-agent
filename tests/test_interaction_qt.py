@@ -14,6 +14,36 @@ class InteractionQtTests(unittest.TestCase):
         cls.config = SimpleNamespace(pack_manager=SimpleNamespace(active_pack_id="setsuna", pack_data={}))
 
 
+    def test_thinking_uses_one_delayed_timer_and_no_immediate_repeat(self):
+        from unittest.mock import Mock
+        from PySide6.QtCore import QTimer
+        timer = QTimer()
+        timer.setSingleShot(True)
+        cfg = SimpleNamespace(thinking_text_enabled=True, thinking_text_switch=True,
+                              thinking_text_time=9, thinking_text_switch_time=3)
+        w = SimpleNamespace(is_listening=False, is_processing=True, thinking_timer=timer,
+                            config=cfg, thinking_texts=["one"], io=Mock())
+        timer.timeout.connect(lambda: MainWindow.show_thinking_text(w))
+        MainWindow._schedule_thinking_text(w)
+        self.assertEqual(timer.interval(), 9000)
+        self.assertEqual(w.io.show_status.call_count, 1)
+        w.io.show_status.assert_called_once_with("Thinking...")
+        timer.stop()
+        timer.timeout.emit()
+        w.io.show_status.assert_called_with("one")
+        self.assertFalse(timer.isActive())
+        w.thinking_texts = ["one", "two"]
+        timer.timeout.emit()
+        w.io.show_status.assert_called_with("two")
+        self.assertTrue(timer.isActive())
+        self.assertEqual(timer.interval(), 3000)
+        cfg.thinking_text_enabled = False
+        MainWindow._schedule_thinking_text(w)
+        self.assertFalse(timer.isActive())
+        count = w.io.show_status.call_count
+        timer.timeout.emit()
+        self.assertEqual(w.io.show_status.call_count, count)
+
     def test_context_menu_only_exposes_singing_and_stop(self):
         calls = []
         recorder = type("Character", (), {"live2d_enabled": True,

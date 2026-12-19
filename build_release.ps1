@@ -76,7 +76,24 @@ try {
     Copy-Dir "$root\mcpserver"          "mcpserver"          $staging -ExcludeFiles @("auto_keywords.json", "MCP_*.txt")
     Copy-Dir "$root\skills"             "skills"             $staging
     Copy-Dir "$root\tools"              "tools"              $staging
-    Copy-Dir "$root\docs"               "docs"               $staging -ExcludeFiles @("QUICK_START.md", "QUICK_START_EN.md")
+    # Only the public documentation ships. Never walk local videos or test exports.
+    $publicDocs = @(
+        "ARCHITECTURE.md", "ARCHITECTURE_EN.md", "BACKEND.md", "BACKEND_EN.md",
+        "CUSTOM_PACK_GUIDE_FOR_BEGINNERS.md", "CUSTOM_PACK_GUIDE_FOR_BEGINNERS_EN.md",
+        "FEATURES.md", "FEATURES_EN.md", "GUIDE_INSTALL.md", "GUIDE_QUICKSTART.md",
+        "GUIDE_VOICE_MODEL.md", "LEGAL.md", "LEGAL_EN.md", "MEMORY_OPTIMIZATION.md",
+        "MODULES.md", "RESOURCE_PACKS.md", "RESOURCE_PACKS_EN.md", "RVC.md", "SERVICES.md",
+        "TOOLS_GUIDE.md", "TOOLS_GUIDE_EN.md", "TRIGGER_EDITOR_GUIDE.md", "TRIGGER_EDITOR_GUIDE_EN.md",
+        "TUTORIAL_SHARE.txt", "UI_COMPONENTS.md", "UI_COMPONENTS_EN.md", "control-panel-preview.png"
+    )
+    $docsTarget = Join-Path $staging 'docs'
+    New-Item -ItemType Directory -Path $docsTarget -Force | Out-Null
+    foreach ($doc in $publicDocs) {
+        $file = Get-Item -LiteralPath (Join-Path "$root\docs" $doc) -ErrorAction SilentlyContinue
+        if ($file -and !$file.PSIsContainer -and !($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            Copy-Item -LiteralPath $file.FullName -Destination $docsTarget
+        }
+    }
 
     # --------------------------------------------------
     # Step 2/5 - Resource packs
@@ -139,7 +156,7 @@ try {
     $rootFiles = @(
         "main.py", "run.bat", "setup.ps1", "setup_demo.ps1",
         "start_qq_bridge.bat", "tools_launcher.bat", "qq_bridge.py",
-        "requirements.txt", "install.cmd", "modules_setup.py", "config.example.cfg",
+        "requirements.txt", "install.cmd", "modules_setup.py", "setup_presets.py", "config.example.cfg",
         "README.md", "README_EN.md", "LICENSE", ".gitignore",
         "if_you_really_dont_know_what_is_python.ps1"
     )

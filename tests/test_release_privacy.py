@@ -9,6 +9,10 @@ POWERSHELL = shutil.which('pwsh') or shutil.which('powershell')
 
 
 class ReleasePrivacyTests(unittest.TestCase):
+    def test_startup_does_not_dump_user_settings(self):
+        for name in ("main.py", "resona_desktop_pet/config/config_manager.py"):
+            self.assertNotIn("print_all_configs(", (ROOT / name).read_text(encoding="utf8"))
+
     def test_git_ignores_private_memory_and_allows_explicit_samples(self):
         private = ['last_session.json', 'history.jsonl', 'profile.md', 'notes.txt',
                    'nested/history.json', 'nested/public.sample.txt']
@@ -36,6 +40,11 @@ class ReleasePrivacyTests(unittest.TestCase):
                 for filename in ('last_session.json', 'history.jsonl', 'profile.md',
                                  'MEMORY.txt', 'public.sample.txt', 'nested/private.json'):
                     (memory / filename).write_text('synthetic fixture', encoding='utf-8')
+            (root / 'docs' / 'setsuna-voice-guide').mkdir(parents=True)
+            (root / 'docs' / 'setsuna-voice-guide' / 'private.mp4').write_bytes(b'test')
+            (root / 'docs' / 'private.zip').write_bytes(b'test')
+            (root / 'docs' / 'MODULES.md').write_text('public')
+            (root / 'setup_presets.py').write_text('fixture')
             script = root / 'verify.ps1'
             script.write_text(r'''
 param([string] $BuildScript, [string] $Fixture)
@@ -76,6 +85,20 @@ foreach ($pack in @('setsuna', 'Example_Pack')) {
     if ($files.Count -ne 1 -or $files[0].Name -ne 'public.sample.txt') { throw 'Private memory reached staging' }
 }
 
+# The legacy archive needs its installer dependencies, but must not include local demos.
+$docStart = $source.IndexOf('    $publicDocs = @(')
+$docEnd = $source.IndexOf('    # Step 2/5', $docStart)
+. ([scriptblock]::Create($source.Substring($docStart, $docEnd - $docStart)))
+$roots = $ast.FindAll({param($n)
+    ($n -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+     $n.Left.Extent.Text -eq '$rootFiles') -or
+    ($n -is [System.Management.Automation.Language.ForEachStatementAst] -and
+     $n.Extent.Text.StartsWith('foreach ($f in $rootFiles)'))
+}, $true)
+foreach ($item in $roots) { . ([scriptblock]::Create($item.Extent.Text)) }
+if (!(Test-Path -LiteralPath (Join-Path $staging 'setup_presets.py'))) { throw 'Missing setup module' }
+$copied = @(Get-ChildItem -LiteralPath (Join-Path $staging 'docs') -File -Recurse)
+if ($copied.Count -ne 1 -or $copied[0].Name -ne 'MODULES.md') { throw 'Private documents copied' }
 # Run the production safety scan, first clean and then with injected private data.
 $start = $source.IndexOf('    $leakPatterns = @(')
 $end = $source.IndexOf('    if ($leaks.Count -gt 0)', $start)

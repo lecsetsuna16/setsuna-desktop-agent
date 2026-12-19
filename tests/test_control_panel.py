@@ -86,6 +86,52 @@ class ControlPanelTests(unittest.TestCase):
         self.assertEqual(fresh.username, "主人")
         self.assertEqual(thinking.load_lines(fresh.pack_manager), ["正在整理发声的思绪"])
 
+    def test_clear_preferred_name_with_pack_settings_disabled(self):
+        self.cfg.pack_manager.pack_data = {"character": {"username_default": "测试默认名"}}
+        self.cfg.set("General", "use_pack_settings", "false")
+        self.cfg.set("Custom", "username", "旧称呼")
+        self.assertEqual(self.cfg.username, "旧称呼")
+        self.cfg.set_username("")
+        self.assertEqual(self.cfg.username, "测试默认名")
+        self.assertFalse(self.cfg.preferred_name)
+
+    def test_missing_services_from_migrated_config_can_be_switched_off(self):
+        for key in ("HTML", "ExternalAPI", "Skills"):
+            self.cfg.set(key, "enabled", "true")
+        d = self.panel()
+        for key in ("HTML", "ExternalAPI", "Skills"):
+            check = d.module_checks[key]
+            self.assertTrue(check.isEnabled() and check.isChecked())
+            check.click()
+        d._save_settings()
+        fresh = ConfigManager(str(self.path))
+        self.assertFalse(fresh.html_enabled or fresh.external_ws_enabled or fresh.skills_enabled)
+
+    def test_failed_config_commit_preserves_card_and_live_settings(self):
+        from resona_desktop_pet.config.thinking import local_path
+        card = local_path(self.cfg.pack_manager)
+        card.parent.mkdir(parents=True, exist_ok=True)
+        card.write_bytes(b"alpha\r\nbeta\r\n")
+        self.cfg.set("Custom", "username", "test")
+        original = self.path.read_bytes(), card.read_bytes(), self.cfg.username
+        self.cfg.screen_vision_override = True
+        for new_text in ("", "different"):
+            d = self.panel()
+            d.username_edit.setText("new user")
+            d.thinking_edit.setPlainText(new_text)
+            real_replace = Path.replace
+            def fail_save(path, target):
+                if target == self.path:
+                    raise PermissionError("simulated failure")
+                return real_replace(path, target)
+            with patch.object(Path, "replace", fail_save), patch("PySide6.QtWidgets.QMessageBox.critical") as error:
+                d._save_settings()
+            error.assert_called_once()
+            self.assertEqual((self.path.read_bytes(), card.read_bytes(), self.cfg.username), original)
+            self.assertEqual(self.cfg.get("Custom", "username"), "test")
+            self.assertTrue(self.cfg.screen_vision_override)
+            self.assertFalse(list(self.root.glob("*.private.tmp")))
+
     def test_the_second_launch_requests_the_existing_panel(self):
         owner, client = PanelInstance(self.root), PanelInstance(self.root)
         self.addCleanup(owner.close)
