@@ -1,6 +1,6 @@
 # 雪菜桌宠 · v110
 
-[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.7) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
+[下载基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261222/setsuna-core.zip) · [全部下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261222) · [功能清单](docs/MODULES.md) · [English](README_EN.md)
 
 Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态外观、语音、听写、感知与工具都可以独立安装。后台服务默认按需启动，空闲五分钟后释放。
 
@@ -20,13 +20,13 @@ Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态
 
 立绘、全身和 Q 版共用一张人格卡。程序根据当前外观和可用功能添加表情、播放器、工具及朗读规则。中控面板 → 对话模型 · LLM → 人格卡 可以查看当前文件并打开所在目录。
 
-**旧用户请先看[升级步骤](docs/MODULES.md#从旧版升级)。** 新版 SOUL.txt 需要配合新版基础包使用。本次请使用新基础包，重新获取 tools、web 和 behavior。不要把旧的脚本、服务目录和配对密钥复制过来。
+**从 v110.20261219.5 之前的版本升级**，请先看[升级步骤](docs/MODULES.md#从旧版升级)。新版 SOUL.txt 需要配合新版基础包使用。请使用新基础包，重新获取全身、tools、web 和 behavior。不要把旧脚本、服务目录和配对密钥复制过来。
 
 ## 全身 v110 动作更新
 
-新版安装器自动更新官方全身渲染脚本，可复用已有模型 ZIP。日常说话时保留口型、视线和头部动作，根据表情和语音强弱偶尔合手，每轮最多一次。一直待机不会循环触发。手动点选和明确要求的手势仍可用。Q 版不变。
+全身 v110 已修订默认站姿，调整了鞋面、低跟和脚踝，保留左右挥手、踮脚、小跳与原有合手节奏。Q 版不变。“震惊瘫坐”动作不随包发布，也没有调用入口。
 
-已经安装 .5 安全版或 .6 版以及全身模型？先完全退出桌宠，把[小更新包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-v110-update.zip)解压到 run.bat 旁，双击 update-v110.cmd 后重启。无需重装语音和模型。[详细说明](docs/MODULES.md#全身动作更新)
+已装 v110.20261219.5、.6 或 .7 及官方全身模型的用户，请退出桌宠和托盘，将[站姿更新包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261222/setsuna-v110-update.zip)完整解压到 run.bat 旁，替换同名官方脚本，再双击 update-v110.cmd。无需重装语音。自定义文件请先备份。[详细说明](docs/MODULES.md#全身动作更新)
 
 ## 权限变化
 
@@ -34,7 +34,7 @@ Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态
 
 ## 第一次运行
 
-1. 准备 Windows 10/11 x64 和网络连接，无需预装 Python。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
+1. 准备 Windows 10/11 x64 和网络连接，无需预装 Python。把 [setsuna-core.zip](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261222/setsuna-core.zip) 解压到可写的新目录。GitHub 自动生成的 Source code 是开发源码，安装请用基础包。
 2. 双击 `一键配置.cmd`，首次运行会检查环境。没有可用 Python 时，会自动下载独立版 3.12 到桌宠目录。看到菜单后输入 `01` 回车，等安装完成再双击 `run.bat`。未设置模型时可以先查看和拖动桌宠。
 3. 右键打开中控面板，选择模型，填写自己的服务配置。运行 `install.cmd --shortcut` 可创建桌面快捷方式。
 
@@ -45,12 +45,12 @@ Windows 桌面助手。基础包提供一套静态立绘和文字对话。动态
 本版基础包内置 10 个功能包的校验清单。退出桌宠，把所需功能 ZIP 原样放入基础目录的 `downloads`，再运行 `install.cmd`。安装程序按基础包内的清单校验 SHA-256。也可在安装目录的命令提示符中直接下载，例如只加装全身版。
 
 ~~~bat
-install.cmd --base-url https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219 fullbody_v110
+install.cmd --base-url https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261222 fullbody_v110
 ~~~
 
 | 用途 | 下载 | 说明 |
 | --- | --- | --- |
-| 动态外观 | [全身 v110](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-fullbody_v110.zip) 或 [Q 版](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-chibi.zip) | 同时只激活一种外观，3D 待开发 |
+| 动态外观 | [全身 v110](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261222/setsuna-fullbody_v110.zip) 或 [Q 版](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-chibi.zip) | 同时只激活一种外观，3D 待开发 |
 | 其他立绘 | [outfits](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-outfits.zip) | 另两套静态服装 |
 | 语音交互 | [voice](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-voice.zip) · [stt](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-stt.zip) | 朗读另需下方引擎，听写自带 SenseVoice INT8 |
 | 事件和工具 | [behavior](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-behavior.zip) · [tools](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.5/setsuna-tools.zip) | Trigger 可在中控面板关闭。请按需启用文件、网络和命令工具 |

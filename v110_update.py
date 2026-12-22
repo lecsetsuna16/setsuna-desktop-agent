@@ -1,4 +1,4 @@
-"""Apply the v110 gesture update to known releases. Never replace custom builds."""
+"""Apply the v110 stance and gesture updates to known releases. Never replace custom builds."""
 from pathlib import Path
 from hashlib import sha256
 import os
@@ -108,9 +108,12 @@ def tune(data):
 
 def is_updated_copy(target, source):
     """Allow repairing missing files from the original verified overlay."""
-    return (target.stat().st_size < 1024 * 1024
-            and sha256(target.read_bytes()).hexdigest() in (PREVIOUS, UPDATED)
-            and sha256(source.read(1024 * 1024)).hexdigest() == ORIGINAL)
+    if target.stat().st_size >= 1024 * 1024:
+        return False
+    current = sha256(target.read_bytes()).hexdigest()
+    supplied = sha256(source.read(1024 * 1024)).hexdigest()
+    return ((supplied == ORIGINAL and current in (PREVIOUS, UPDATED))
+            or (supplied == PREVIOUS and current == UPDATED))
 
 
 def upgrade(root, *, optional=False):
@@ -138,6 +141,92 @@ def upgrade(root, *, optional=False):
     return True
 
 
+# The official standing patch is data only. Never accept it from another path
+# or apply it to an unrecognised MOC. No third-party patch tools are required.
+MOC = "packs/setsuna/assets/live2d/fullbody_v110/setsuna_psd2live_v001.moc3"
+OLD_MOC = "b921ee0bd35214462742ecea03a17c11be05356177c22ec92c55767662a09d19"
+NEW_MOC = "6ad8e5ceeb881c1d06b4584dc64a30c9907f1c6aaea017e549ffed90a4039f56"
+DELTA = "66246cdca4f1a80dd7419571ba3cf02dfad4c1cde35d21f5fb4f1b8ef9110b65"
+OLD_SIZE, NEW_SIZE, DELTA_SIZE = 676051008, 679646912, 5288523
+
+
+def stream_hash(stream):
+    h = sha256()
+    for part in iter(lambda: stream.read(1024 * 1024), b""):
+        h.update(part)
+    return h.hexdigest()
+
+
+def moc_hash(path):
+    with path.open("rb") as source:
+        return stream_hash(source)
+
+
+def already_standing(path):
+    return path.stat().st_size == NEW_SIZE and moc_hash(path) == NEW_MOC
+
+
+def apply_stance(root, *, optional=False):
+    """Rebuild the original MOC in a separate file, then verify and replace."""
+    import struct
+    import zlib
+    root = Path(root).resolve()
+    target = root / MOC
+    delta = root / "v110-stance.delta"
+    if optional and not delta.exists():
+        return False
+    if target.resolve() != target or not target.is_file():
+        if optional:
+            return False
+        raise ValueError("Install the official full-body model first.")
+    if already_standing(target):
+        return False
+    if target.stat().st_size != OLD_SIZE or moc_hash(target) != OLD_MOC:
+        if optional:
+            print("保留现有模型，未应用站姿更新。")
+            return False
+        raise ValueError("Unknown or custom model. Kept the original file.")
+    if (delta.resolve() != delta or not delta.is_file() or delta.stat().st_size != DELTA_SIZE
+            or moc_hash(delta) != DELTA):
+        raise ValueError("Missing or invalid v110-stance.delta. Extract the full update package.")
+    payload = zlib.decompress(delta.read_bytes())
+    if payload[:8] != b"SV110-01":
+        raise ValueError("Invalid patch format")
+    staged = None
+    try:
+        with target.open("rb") as source, tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as dest:
+            staged = Path(dest.name)
+            pos = 8
+            while pos < len(payload):
+                start, length = struct.unpack_from("<II", payload, pos)
+                pos += 8
+                if not 0 < length <= 1024 * 1024 or dest.tell() + length > NEW_SIZE:
+                    raise ValueError("Invalid segment length")
+                if start == 0xffffffff:
+                    data = payload[pos:pos + length]
+                    pos += length
+                else:
+                    source.seek(start)
+                    data = source.read(length)
+                if len(data) != length:
+                    raise ValueError("Incomplete patch")
+                dest.write(data)
+        if not already_standing(staged) or target.resolve() != target or moc_hash(target) != OLD_MOC:
+            raise ValueError("Model verification failed. Kept the original file.")
+        os.replace(staged, target)
+    finally:
+        if staged:
+            staged.unlink(missing_ok=True)
+    return True
+
+
 if __name__ == "__main__":
-    changed = upgrade(Path(__file__).resolve().parent)
+    root = Path(__file__).resolve().parent
+    # Validate the renderer before replacing either file.
+    renderer = root / RENDERER
+    if renderer.resolve() != renderer or not renderer.is_file():
+        raise ValueError("No local v110 renderer found")
+    tune(renderer.read_bytes())
+    changed = apply_stance(root)
+    changed = upgrade(root) or changed
     print("Updated v110" if changed else "v110 already updated")

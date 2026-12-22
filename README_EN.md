@@ -1,6 +1,6 @@
 # Setsuna Desktop Pet · v110
 
-[中文](README.md) · [Windows base package](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-core.zip) · [Release files and SHA-256 checksums](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.7)
+[中文](README.md) · [Windows base package](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261222/setsuna-core.zip) · [Release files and SHA-256 checksums](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261222)
 
 On Windows 10 or 11 x64, extract the base package to a writable directory. Run `install.cmd`, then `run.bat`. Right-click the pet to configure a model. Keep credentials in the local config.cfg and personal instructions in packs/setsuna/prompts/SOUL.local.txt.
 
@@ -8,13 +8,13 @@ No Python installation is required beforehand. The first online setup reuses an 
 
 Run `install.cmd --check-python` from Command Prompt to inspect the selected interpreter and load key components without installing anything. A nonzero exit means setup or repair is needed. Existing working environments are reused. For a fresh install with several Python versions, the installer prefers 3.12. To choose a specific interpreter for creation, run `set "SETSUNA_PYTHON=C:\Python312\python.exe"` with the actual path, then `install.cmd` in the same window. An unusable `venv` is preserved while a new `.setsuna-venv` is created if available. Recreate the desktop shortcut with `install.cmd --shortcut` after switching environments. GPT-SoVITS and RVC use separate runtimes.
 
-The base includes static artwork, text chat and a [public Setsuna roleplay card](packs/setsuna/prompts/SOUL.txt). Use the matching add-ons below. See the [RVC setup guide in Chinese](docs/RVC.md) for the optional cover extension. Put matching setsuna add-on ZIPs in downloads and run `install.cmd` again. Choose [full-body v110](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-fullbody_v110.zip) or [chibi](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-chibi.zip) for Live2D. Only one appearance is active at a time. 3D is pending.
+The base includes static artwork, text chat and a [public Setsuna roleplay card](packs/setsuna/prompts/SOUL.txt). Use the matching add-ons below. See the [RVC setup guide in Chinese](docs/RVC.md) for the optional cover extension. Put matching setsuna add-on ZIPs in downloads and run `install.cmd` again. Choose [full-body v110](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261222/setsuna-fullbody_v110.zip) or [chibi](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219/setsuna-chibi.zip) for Live2D. Only one appearance is active at a time. 3D is pending.
 
 ## Full-body gesture update
 
-Setup automatically updates the stock v110 renderer without downloading the model again. Speech no longer triggers a repeating clasp. The original gesture is still available on request. Each spoken reply has at most one opportunity for a spontaneous clasp, depending on expression and voice activity. A 45-second cooldown and a one-reply gap prevent automatic repetition. After a reply the pet may make one idle gesture, without a recurring timer. The chibi renderer is unchanged.
+The revised full-body v110 model has a flatter standing pose, visible heels and more natural ankles. Tiptoe waves, hops and the previous gesture timing are preserved. The chibi model is unchanged. The experimental seated reaction is not included or registered.
 
-Already on .5 or .6 with the full-body model installed? Exit the pet, extract the [small update](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-v110-update.zip) beside run.bat and run update-v110.cmd. Restart the pet. Custom renderers are left untouched.
+Already using v110.20261219.5, .6 or .7 with the official full-body model? Exit the pet and its tray process. Back up any customized scripts, extract the entire [standing update](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261222/setsuna-v110-update.zip) next to run.bat, replace the matching stock scripts and run update-v110.cmd. The patch checks the model before replacing it. Restart the pet when finished.
 
 ## Repairing add-ons
 
@@ -28,7 +28,7 @@ In General, edit Your Name and save. The custom name takes precedence even with 
 
 ## Upgrading
 
-Extract the new base into a fresh directory. Get fresh tools and web ZIPs from [the security release](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.5), and re-download behavior from the updated v110.20261219 assets. The other seven add-ons and GPT-SoVITS engine files are unchanged. Do not copy old code, local access keys or previous add-on directories.
+For versions before v110.20261219.5, extract the new base into a fresh directory. Get fresh tools and web ZIPs from [the security release](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.5), and re-download behavior from the updated v110.20261219 assets. Get the revised full-body package from this release. The other six add-ons and GPT-SoVITS engine files are unchanged. Do not copy old code, local access keys or previous add-on directories.
 
 File tools can only work in user_files. Overwrites and shell commands require local approval. The web page and external sockets bind to loopback even with older configuration files. After enabling Web and restarting, open `http://127.0.0.1:8000/` and enter the code from `.setsuna-access/web.key`. The QQ bridge reads qq.key automatically. For a trusted external client, use external.key as a Bearer token in the Authorization handshake header. Keep all three private. To rotate keys, quit the app, move the key files to a private backup and restart. Keep your old installation until you verify the new one. Copy your local settings and memories only if needed.
 

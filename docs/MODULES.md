@@ -1,6 +1,6 @@
-# 雪菜桌宠 · v110.20261219.7 按需安装
+# 雪菜桌宠 · v110.20261222 按需安装
 
-[下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261219.7) · [旧版升级](#从旧版升级) · [人格卡](#人格卡和功能规则)
+[下载与校验值](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/tag/v110.20261222) · [旧版升级](#从旧版升级) · [人格卡](#人格卡和功能规则)
 
 Windows 10/11 x64，无需提前安装 Python。解压 setsuna-core.zip 到可写的新文件夹，运行 install.cmd，然后双击 run.bat。未配置 API 时可显示和拖动。右键 Settings → LLM 设置模型与密钥。若使用本地兼容端点，编辑 config.cfg 中的 llm_mode 和 Model_Local。
 
@@ -45,7 +45,7 @@ install.cmd
 
 需要确认的选项按 Y 再回车继续，直接回车取消。只想下载并安装扩展、不直接开启敏感功能时，可沿用下文的手动安装方式。配置器不会代填服务密钥、登录第三方账号或覆盖内容不同的用户文件。
 
-tools 和 web 来自 v110.20261219.5，其他八个功能包来自 v110.20261219（behavior 已重新打包），引擎使用 v110.20261218 的四个资源包。已安装的功能可重复运行配置脚本。缺少 ZIP 时自动从上述 Release 下载，网络不通时可原样放到 downloads 后重试。校验失败时保留原文件，请核对版本。
+全身模型用 v110.20261222，tools 和 web 用 v110.20261219.5，其余七个功能包用 v110.20261219，引擎资源用 v110.20261218。已安装的功能可重复运行配置脚本。缺少 ZIP 时从对应版本下载。若 downloads 内已有旧的同名全身 ZIP，请先移走旧 ZIP，避免校验失败。
 
 ## 安装失败或误删文件
 
@@ -94,8 +94,9 @@ tools 和 web 来自 v110.20261219.5，其他八个功能包来自 v110.20261219
 
 ## 全身动作更新
 
-- 新安装使用 02 或 13 时，安装器先校验模型包，解压后对已知版本的全身渲染脚本应用更新。原来的全身 ZIP 可以复用，修改过的渲染器会保留。
-- 已装 v110.20261219.5 或 v110.20261219.6 的用户可退出整个桌宠，将[小更新包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261219.7/setsuna-v110-update.zip)解压到 run.bat 旁，双击 update-v110.cmd。出现 Updated v110 或 v110 already updated 后再启动。这个小包只改全身渲染器，不包含旧版安全修复。更早版本请在新文件夹安装最新基础包。
+- 新安装请用[本版基础包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261222/setsuna-core.zip)，选择 02 或 13 获取新版全身模型。离线安装用[同版全身包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261222/setsuna-fullbody_v110.zip)，不混用旧 ZIP。默认站姿已调整脚踝与鞋跟，保留原有动作。未附带或开放瘫坐动作。
+- 已装 v110.20261219.5、.6 或 .7 的官方全身模型时，先退出桌宠和托盘，将[站姿更新包](https://github.com/lecsetsuna16/setsuna-desktop-agent/releases/download/v110.20261222/setsuna-v110-update.zip)全部解压到 run.bat 所在目录，允许替换同名官方脚本。双击 update-v110.cmd 后重新启动。无需重装语音或 Q 版。更新时请预留约 700 MB 临时空间。
+- 补丁只适用于官方 v110。若自行修改过脚本，先备份。更新器会校验模型、渲染器和补丁，未知模型或渲染器会保留。请保留 v110-stance.delta，以便用旧版原始全身包修复缺失文件。小更新包不含旧版安全修复，.5 之前的版本请按下文重新安装。
 - 每条语音回复最多自动合手一次，是否触发取决于表情、语音强度和冷却状态。断句不会重新抽取。触发后冷却 45 秒，并跳过下一条回复。结束对话后最多再有一次待机机会，久放不会反复做。主动指定的手势优先。双手自然交叠的基础站姿仍保留。可右键打开 Live2D 功能测试，手动验证 hands_clasp、hands_fold 和 hands_pray。
 - 可见时仍默认 30 帧，隐藏时 5 帧。提高可见帧率会增加 GPU 负担。有需要可在退出后把 config.cfg 的 [Live2D] 下 fps 设为 60，再启动对比。
 
@@ -110,7 +111,7 @@ tools 和 web 来自 v110.20261219.5，其他八个功能包来自 v110.20261219
 本次更新需要新的基础包。只替换 SOUL.txt 会缺少程序提供的回复格式、表情和工具规则。
 
 1. 退出桌宠和托盘进程，保留原安装目录。把新版基础包解压到新的可写目录。
-2. 运行一键配置，只选择需要的功能。请重新下载 tools、web、behavior 三份 ZIP。旧版下载缓存的校验值可能已经改变。其余七个扩展和 GPT-SoVITS 引擎资源可复用。
+2. 运行一键配置，只选择需要的功能。请重新下载全身、tools、web、behavior 四份 ZIP。旧版下载缓存的校验值可能已经改变。其余六个扩展和 GPT-SoVITS 引擎资源可复用。
 3. 如需沿用设置，在新程序首次启动前将旧目录的 config.cfg 复制到新目录。若旧配置启用了本次未装的功能，请在中控面板核对开关。按需复制原角色的 memory 文件夹。不要用旧版代码、pack.json 或整个 prompts 目录覆盖新版本。
 4. 把原来角色卡中要保留的人物、关系、说话习惯和对白示例整理到 packs/setsuna/prompts/SOUL.local.txt。移除手写的 JSON、工具清单和动作说明。如果已有只写人设的本机卡，可直接复制。新建对话后核对人格卡路径。旧版如有自定义思考句，可在常规页逐行粘贴，或迁移 thinking.local.txt。
 

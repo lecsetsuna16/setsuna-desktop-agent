@@ -73,6 +73,11 @@ def unpack(root, paths, *, engine=False):
                         raise ValueError(f"包内容冲突：{rel}")
                     continue
                 if target.exists():
+                    if rel.as_posix() == v110_update.MOC and member.file_size == v110_update.OLD_SIZE:
+                        if v110_update.already_standing(target):
+                            with archive.open(member) as original:
+                                if v110_update.stream_hash(original) == v110_update.OLD_MOC:
+                                    continue
                     if rel.as_posix() == v110_update.RENDERER:
                         with archive.open(member) as original:
                             if v110_update.is_updated_copy(target, original):
@@ -115,6 +120,9 @@ def installed(root, name, info):
         if expected and hashlib.sha256(path.read_bytes()).hexdigest() != expected:
             return False
         actual = path.stat().st_size
+        if (relative == v110_update.MOC and size == v110_update.OLD_SIZE
+                and path.resolve() == path.absolute() and v110_update.already_standing(path)):
+            continue
         if (size and not actual) or (path.suffix.lower() in {
                 ".onnx", ".ckpt", ".pth", ".moc3", ".bin"} and actual != size):
             return False
@@ -253,6 +261,9 @@ def main(argv=None):
             base = args.base_url
             if base == presets.PACKS_URL and name in ("web", "tools"):
                 base = presets.SECURITY_URL
+            if (base == presets.PACKS_URL and name == "fullbody_v110"
+                    and info.get("sha256") == "77e678b3dfa1107a7f48e8ef43356316ae2c0b18d35681b931b31918ede55a4c"):
+                base = presets.RELEASE + "v110.20261222"
             fetch(base, path, info)
         if not path.exists():
             parser.error(f"请将 {info['file']} 放入 downloads 目录")
@@ -260,6 +271,8 @@ def main(argv=None):
         paths.append(path)
     created = unpack(ROOT, paths)
     if "fullbody_v110" in names or (ROOT / "addons/fullbody_v110.txt").is_file():
+        if v110_update.apply_stance(ROOT, optional=True):
+            print("全身 v110 已更新站姿。")
         if v110_update.upgrade(ROOT, optional=True):
             print("全身 v110 已更新。说话时不再循环合手。")
     if not args.offline:
